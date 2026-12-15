@@ -163,7 +163,10 @@ textarea { resize: vertical; } input[type=range] { width: 11rem; accent-color: v
   .stats { grid-template-columns: 1fr 1fr; } .row.between { flex-wrap: wrap; }
 }
 @media (min-width: 1200px) {
-  .split:has(.dock) { grid-template-columns: minmax(0, 1fr) 430px; } .dock { display: block; } .tab-ask { display: none; }
+  .split:has(.dock) { grid-template-columns: minmax(0, 1fr) 16px var(--dock-w, 430px); gap: .2rem; } .dock { display: block; } .tab-ask { display: none; }
+  .dock-resizer { display: flex; cursor: col-resize; align-items: center; justify-content: center; user-select: none; touch-action: none; }
+  .dock-resizer::after { content: '⋮'; font-size: 1rem; font-weight: 800; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; width: 16px; height: 36px; display: grid; place-items: center; box-shadow: var(--shadow); }
+  .dock-resizer:hover::after { border-color: var(--brand); color: var(--brand); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { .side, .bottom, .tabs, .btn, .dock { display: none !important; } .app { display: block; } }
