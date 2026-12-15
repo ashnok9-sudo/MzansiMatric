@@ -655,8 +655,6 @@
         <button class="btn primary" type="submit"${U.chatBusy ? ' disabled' : ''} aria-label="Send">${icon('send')}</button></form>
       <div class="row between" style="margin-top:.5rem;"><p class="tiny muted" style="margin:0;">Check important facts against your textbook.</p>${set.chat.length ? btn('chat-clear-ask', 'Clear chat', { cls: 'ghost tiny' }) : ''}</div></div>`;
   }
-      <p class="tiny muted">AI can make mistakes. Check important facts in your textbook.</p>${set.chat.length ? `<button type="button" class="link" data-act="chat-clear">Clear chat</button>` : ''}</div>`;
-  }
 
   // ----- settings -----
   function settingsView() {
