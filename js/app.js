@@ -699,6 +699,44 @@
     'wipe-do': () => { MM.wipeAll(); Object.assign(S, MM.defaults()); U.fc = U.qz = null; U.modal = null; toast('Everything was deleted.', 'info'); go('#/'); },
   };
 
+  function offlineTutorReply(set, question) {
+    const q = String(question || '').toLowerCase();
+    if (/^(hi|hey|hello|sawubona|dumelang|molo)\b/i.test(q.trim())) {
+      return `Sawubona! 👋 I'm ready to help you with **${set.title}** (${set.subject}) or any other Matric topic.\n\n- Ask me any question (e.g. *"What is a cold front?"*, *"How do I remove 15% VAT?"*, or *"Explain B-BBEE"*).\n- Note: Cloud AI is currently busy/unavailable, so I'm running in **⚡ Instant Offline CAPS Mode** using your notes and built-in CAPS guides.`;
+    }
+    const words = q.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !['what', 'how', 'why', 'when', 'where', 'explain', 'simple', 'words', 'the', 'and', 'for', 'with', 'about', 'mean', 'does'].includes(w));
+    const hits = [];
+    const pool = [set].concat((MM.STARTERS || []).filter((x) => x.title !== set.title));
+    for (const s of pool) {
+      for (const c of (s.cards || [])) {
+        const hay = (c.front + ' ' + c.back).toLowerCase();
+        const score = words.reduce((a, w) => a + (hay.includes(w) ? 1 : 0), 0);
+        if (score > 0) hits.push({ score: score + (s === set ? 2 : 0), text: `**${c.front}**\n${c.back}${c.hint ? ` _(Hint: ${c.hint})_` : ''}` });
+      }
+      if (s.summary && s.summary.key_definitions) {
+        for (const d of s.summary.key_definitions) {
+          const hay = (d.term + ' ' + d.definition).toLowerCase();
+          const score = words.reduce((a, w) => a + (hay.includes(w) ? 1 : 0), 0);
+          if (score > 0) hits.push({ score: score + (s === set ? 2 : 0), text: `**${d.term}:** ${d.definition}` });
+        }
+      }
+      if (hits.length < 3 && s.notes) {
+        for (const sent of String(s.notes).split(/(?<=[.!?])\s+|\n+/)) {
+          const low = sent.toLowerCase();
+          const score = words.reduce((a, w) => a + (low.includes(w) ? 1 : 0), 0);
+          if (score > 0 && sent.trim().length > 20) hits.push({ score, text: sent.trim().slice(0, 320) });
+        }
+      }
+    }
+    hits.sort((a, b) => b.score - a.score);
+    if (hits.length) {
+      const top = []; const seen = new Set();
+      for (const h of hits) { if (!seen.has(h.text)) { seen.add(h.text); top.push(h.text); } if (top.length >= 3) break; }
+      return `⚡ **Instant Offline CAPS Answer** _(Cloud AI is slow/busy right now)_:\n\n${top.map((t) => '- ' + t).join('\n\n')}\n\n**Your Turn:** Try explaining this in one sentence in your own words, or ask a follow-up!`;
+    }
+    return '';
+  }
+
   async function sendChat(question) {
     const set = findSet(U.route.id); question = String(question || '').trim();
     const img = U.chatImage;
@@ -710,7 +748,10 @@
       const opts = img ? { image: { mime: img.mime, base64: img.base64 } } : undefined;
       const text = await MM.AI.text(MM.Prompts.tutor(set.subject, set.title, sourceText(set), set.chat.slice(0, -1), askText), opts);
       set.chat.push({ role: 'assistant', content: text });
-    } catch (e) { set.chat.push({ role: 'assistant', content: '⚠ ' + (e.message || 'Something went wrong.') }); }
+    } catch (e) {
+      const local = !img ? offlineTutorReply(set, askText) : '';
+      set.chat.push({ role: 'assistant', content: local || ('⚠ ' + (e.message || 'Something went wrong.')) });
+    }
     set.chat = set.chat.slice(-40); U.chatBusy = false; save(); render();
   }
 
