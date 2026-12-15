@@ -119,7 +119,7 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
   }
   async function geminiGenerate(c, o) {
     const tried = [];
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const model = await geminiModel(c, tried);
       if (!model) break;
       const parts = []; if (o.image) parts.push({ inline_data: { mime_type: o.image.mime, data: o.image.base64 } }); parts.push({ text: o.prompt });
@@ -134,11 +134,13 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
         if (!out) throw new AIError('blocked', 'The AI did not give an answer (it may have filtered the request). Try rewording.');
         return out;
       } catch (e) {
-        if (e.kind === 'model' && (!c.model || c.model === 'auto')) { tried.push(model); discovered = null; continue; }   // retired model: try the next one
+        if ((e.kind === 'model' || e.kind === 'busy' || e.kind === 'quota') && (!c.model || c.model === 'auto')) {
+          tried.push(model); discovered = null; continue;
+        }
         throw e;
       }
     }
-    throw new AIError('model', 'No Gemini model was available for this key. Open Settings and type a model name from aistudio.google.com.');
+    throw new AIError('model', 'No Gemini model was available right now. Try again in a moment, or type a model name in Settings.');
   }
 
   const openaiBase = (c) => {
