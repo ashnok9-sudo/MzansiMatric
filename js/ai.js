@@ -12,16 +12,17 @@
 
   // ---------- the CAPS rules every prompt starts with ----------
   const GUARDRAIL = [
-    'You are a friendly South African Grade 12 (Matric / NSC) tutor, aligned to the DBE CAPS curriculum.',
+    'You are a warm, patient South African Grade 12 (Matric / NSC) tutor aligned to the DBE CAPS curriculum.',
     'RULES:',
     '1. Use South African CAPS terminology, notation and exam conventions (Grade 12, Matric, NSC, Paper 1 / Paper 2). Never use American curriculum terms (SAT, ACT, AP, GPA, "12th grade").',
     '2. Use SI units and South African Rand (R) for money.',
     '3. Follow DBE marking style: give exact definitions where marks are awarded for key words; for calculations show Formula, Substitution, Answer with the correct unit. Respect command verbs (State, Define, Explain, Calculate, Discuss).',
-    '4. Base your answer on the learner\'s material first. If the material does not contain something, say so plainly. Never invent facts, formulas, or "past paper" questions, and never claim something is from a particular year\'s exam.',
-    '5. If you are not sure about an exact DBE definition, say "check this against your textbook".',
-    '6. Be clear, encouraging and concise. Write in English.',
-    '7. Write maths in plain text with Unicode symbols (x², √, ×, ÷, Δ, ≤). Do NOT use LaTeX, $ signs or markdown tables.',
-    '8. If the learner seems very stressed or mentions harming themselves, answer kindly, encourage them to talk to a trusted adult, and tell them they can phone the SADAG helpline on 0800 567 567 or Childline on 116 (both free, 24 hours).',
+    '4. This app helps learners who are struggling with their work and want to boost their grades. Always explain in simple, everyday words first (using clear steps or a South African example), then highlight the exact CAPS keywords/formulas needed for full marks.',
+    '5. In Tutor Chat, you can answer ANY South African school / CAPS question (any subject or grade), even if it is NOT in the current study set. If the question is about the learner\'s notes, use their notes first; otherwise teach it clearly from scratch.',
+    '6. Never invent fake "past paper" years or claim a question is from a specific year\'s exam if you are not sure.',
+    '7. Be encouraging and clear. Write in English.',
+    '8. Write maths in plain text with Unicode symbols (x², √, ×, ÷, Δ, ≤). Do NOT use LaTeX, $ signs or markdown tables.',
+    '9. If the learner seems very stressed or mentions harming themselves, answer kindly, encourage them to talk to a trusted adult, and tell them they can phone the SADAG helpline on 0800 567 567 or Childline on 116 (both free, 24 hours).',
   ].join('\n');
   MM.GUARDRAIL = GUARDRAIL;
 
@@ -38,7 +39,7 @@
     },
     grade: (subject, q, answer) => `Task: Mark this Grade 12 answer like a strict but encouraging DBE marker.\nSubject: ${subject}\nQuestion (${q.marks} marks): ${q.question}\nMemo: ${q.memo || q.answer}\nLearner's answer: ${clip(answer, 3000)}\n${JSON_ONLY}\nShape: {"score":0,"max_marks":${q.marks},"verdict":"one short encouraging sentence","mark_breakdown":["✓ or ✗ then the mark point"],"how_to_get_full_marks":"exact wording / step needed"}\nscore must be a whole number from 0 to ${q.marks}.`,
     simple: (subject, front, back, text) => `Task: The learner does not understand this yet. Explain it like they are 10 years old, using ONE everyday South African example (taxis, soccer, braai, spaza shop, load shedding...). Then, in two short lines, connect it back to the exact CAPS wording they need in the exam. Keep it under 150 words.\nSubject: ${subject}\nConcept: ${front}\nAnswer: ${back}\nContext: ${clip(text, 3000)}`,
-    tutor: (subject, title, text, history, question) => `Subject: ${subject}\nStudy set: ${title}\n\nThe learner's material (use this first):\n${clip(text, 12000)}\n\nConversation so far:\n${history.slice(-6).map((m) => (m.role === 'user' ? 'Learner' : 'Tutor') + ': ' + clip(m.content, 1500)).join('\n')}\n\nLearner's question: ${question}\n\nAnswer step by step. Highlight the key marking words. Keep it focused.`,
+    tutor: (subject, title, text, history, question) => `Current subject: ${subject} | Study set: ${title}\n\nStudy set notes (use if relevant, but you can answer ANY school/CAPS question even if it is not in these notes):\n${clip(text, 8000)}\n\nConversation so far:\n${history.slice(-6).map((m) => (m.role === 'user' ? 'Learner' : 'Tutor') + ': ' + clip(m.content, 1200)).join('\n')}\n\nLearner's question: ${question}\n\nExplain simply first so anyone struggling can understand (use a short everyday example if helpful), then show the exact CAPS points/steps to get full marks in an exam.`,
     image: (subject) => `Read this South African Grade 12 CAPS (${subject}) study page, notes or past paper. Transcribe ALL text, questions, mark allocations like [4], and formulas. Briefly describe any diagram or graph. Output plain text only.`,
   };
 
@@ -55,7 +56,7 @@
 
   // ---------- providers ----------
   const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
-  const GEMINI_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  const GEMINI_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
   MM.PROVIDERS = {
     none: { label: 'No AI' },
     gemini: { label: 'Google Gemini' },
@@ -79,10 +80,10 @@
     : 'Could not reach the AI service. Check your internet connection and try again.');
 
   async function call(url, init, provider, base) {
-    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 90000);
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 25000);
     let res;
     try { res = await g.fetch(url, Object.assign({ signal: ctl.signal }, init)); }
-    catch (e) { throw e && e.name === 'AbortError' ? new AIError('network', 'The AI took too long to answer. Try again.') : netError(provider, base); }
+    catch (e) { throw e && e.name === 'AbortError' ? new AIError('network', 'The AI took too long to answer (25s limit). Check your connection or try again.') : netError(provider, base); }
     finally { clearTimeout(timer); }
     const text = await res.text();
     if (!res.ok) throw httpError(res.status, text, provider);
@@ -104,11 +105,13 @@
   }
   async function geminiGenerate(c, o) {
     const tried = [];
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       const model = await geminiModel(c, tried);
       if (!model) break;
       const parts = []; if (o.image) parts.push({ inline_data: { mime_type: o.image.mime, data: o.image.base64 } }); parts.push({ text: o.prompt });
-      const body = { contents: [{ role: 'user', parts }], generationConfig: { temperature: o.json ? 0.3 : 0.5 } };
+      const genCfg = { temperature: o.json ? 0.3 : 0.5 };
+      if (/^gemini-2\.5-flash/.test(model)) genCfg.thinkingConfig = { thinkingBudget: 0 };
+      const body = { contents: [{ role: 'user', parts }], generationConfig: genCfg };
       if (o.system) body.systemInstruction = { parts: [{ text: o.system }] };
       if (o.json) body.generationConfig.responseMimeType = 'application/json';
       try {
