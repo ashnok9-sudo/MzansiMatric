@@ -9,7 +9,7 @@
   const U = {
     route: { name: 'home' }, toast: null, busy: '', modal: null, focus: null,
     draft: { title: '', subject: S.settings.lastSubject || 'Physical Sciences', notes: '', bulk: '', files: [], mode: 'notes', ai: { cards: true, quiz: true, summary: true }, nCards: 12, nQuiz: 8 },
-    fc: null, qz: null, mathDrill: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatImage: null, chatBusy: false, askSheet: false, quizMode: 'mixed',
+    fc: null, qz: null, mathDrill: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatImage: null, chatBusy: false, askSheet: false, askWide: false, quizMode: 'mixed',
     sessionSec: 0, timerPaused: false, starterFilter: 'All',
     listen: { playing: false, paused: false, items: [], idx: -1, kind: 'cards' },
   };
@@ -643,16 +643,19 @@
     const idp = dock ? 'dock' : 'main';
     if (!aiOn()) return `<div class="card chat-off"><h3>${icon('chat')} Ask anything</h3><p class="muted">The tutor is an AI feature. Turn it on in Settings to ask questions or upload past-paper screenshots. Everything else here works without it.</p>${btn('go', 'Set up AI (optional)', { data: ' data-to="#/settings"' })}</div>`;
     const preview = U.chatImage ? `<div class="chat-img-preview"><img src="${U.chatImage.dataUrl}" alt="Attached screenshot"><div><div class="tiny"><b>${esc(U.chatImage.name)}</b></div><button type="button" class="btn ghost tiny" data-act="chat-img-clear">Remove image</button></div></div>` : '';
-    return `<div class="chat ${dock ? 'chat-dock' : ''}"><h3>${icon('chat')} Ask anything</h3>
+    const wideBtn = dock ? `<button type="button" class="btn ghost tiny" data-act="ask-wide" title="${U.askWide ? 'Shrink tutor panel' : 'Expand tutor panel'}">${U.askWide ? '⤡ Shrink' : '⤢ Expand'}</button>` : '';
+    return `<div class="chat ${dock ? (U.askWide ? 'chat-dock dock-wide' : 'chat-dock') : ''}"><div class="row between"><h3>${icon('chat')} Ask anything</h3>${wideBtn}</div>
       <div class="chat-ctx">Asking about: <b>${esc(set.title)}</b> (${esc(set.subject)})</div>
       <div class="msgs" id="msgs-${idp}">${msgs || `<p class="muted">Ask any CAPS question, or snap a past-paper screenshot for step-by-step help:</p><div class="chips">${chips.map((c) => `<button type="button" class="chipbtn" data-act="chat-chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
         ${U.chatBusy ? '<div class="msg assistant"><div class="who">Tutor</div><p class="typing">Thinking…</p></div>' : ''}</div>
       ${preview}
       <form class="chat-form" data-submit="chat"><label class="sr" for="chat-${idp}">Your question</label>
         <input type="file" id="chat-img-file-${idp}" data-file="chat-img" accept="image/*" class="sr">
-        <button type="button" class="btn chat-attach-btn" data-act="chat-img-pick" data-target="chat-img-file-${idp}" title="Snap or attach a question" aria-label="Snap or attach a question">📷 Snap</button>
         <textarea id="chat-${idp}" rows="2" data-bind="chatDraft" placeholder="Ask any CAPS question or paste (Ctrl+V)…">${esc(U.chatDraft)}</textarea>
-        <button class="btn primary" type="submit"${U.chatBusy ? ' disabled' : ''} aria-label="Send">${icon('send')}</button></form>
+        <div class="chat-form-actions">
+          <button type="button" class="btn chat-attach-btn" data-act="chat-img-pick" data-target="chat-img-file-${idp}" title="Snap or attach a question" aria-label="Snap or attach a question">📷 Snap</button>
+          <button class="btn primary" type="submit"${U.chatBusy ? ' disabled' : ''} aria-label="Send">${icon('send')}<span>Send</span></button>
+        </div></form>
       <div class="row between" style="margin-top:.5rem;"><p class="tiny muted" style="margin:0;">Check important facts against your textbook.</p>${set.chat.length ? btn('chat-clear-ask', 'Clear chat', { cls: 'ghost tiny' }) : ''}</div></div>`;
   }
 
@@ -829,6 +832,7 @@
     'tts-pause': () => { const L = U.listen; if (L.paused) g.speechSynthesis.resume(); else g.speechSynthesis.pause(); L.paused = !L.paused; render(); },
     'tts-stop': () => { TTS.stop(); render(); },
     'ask-open': () => { U.askSheet = true; render(); },
+    'ask-wide': () => { U.askWide = !U.askWide; render(); },
     'ask-close': (el, ev) => { if (!ev || ev.target === el || el.dataset.act === 'ask-close') { U.askSheet = false; render(); } },
     'chat-chip': (el) => sendChat(el.dataset.q),
     'chat-img-pick': (el) => { const inp = doc.getElementById(el.dataset.target); if (inp) { inp.value = ''; inp.click(); } },
