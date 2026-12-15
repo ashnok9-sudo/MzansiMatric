@@ -73,6 +73,7 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
   const GEMINI_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
   MM.PROVIDERS = {
     none: { label: 'No AI' },
+    gateway: { label: 'Shared AI Gateway (No Key Needed)', baseUrl: '' },
     gemini: { label: 'Google Gemini' },
     openai: { label: 'Groq / other (OpenAI-compatible)', baseUrl: 'https://api.groq.com/openai/v1' },
     ollama: { label: 'Ollama on my own computer', baseUrl: 'http://localhost:11434/v1' },
@@ -202,15 +203,29 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     throw lastErr || new AIError('model', 'No working model was found.');
   }
 
+  async function gatewayGenerate(c, o) {
+    const base = String(c.baseUrl || '').trim().replace(/\/+$/, '');
+    if (!base) throw new AIError('other', 'Paste your Cloudflare Worker Gateway URL in Settings first.');
+    const data = await call(base, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: o.prompt, system: o.system, json: !!o.json, image: o.image || null }),
+    }, 'gateway', base, o.json ? 45000 : 25000);
+    const out = String(data.text || '').trim();
+    if (!out) throw new AIError('blocked', 'The gateway returned an empty reply.');
+    return out;
+  }
+
   // ---------- public API ----------
   MM.AI = {
     _override: null,
-    available() { const c = cfg(); return c.provider === 'ollama' || ((c.provider === 'gemini' || c.provider === 'openai') && !!c.key); },
+    available() { const c = cfg(); return c.provider === 'ollama' || (c.provider === 'gateway' && !!String(c.baseUrl || '').trim()) || ((c.provider === 'gemini' || c.provider === 'openai') && !!c.key); },
     providerLabel() { return (MM.PROVIDERS[cfg().provider] || MM.PROVIDERS.none).label; },
     async text(prompt, o) {
       const c = cfg(); o = o || {};
       if (!this.available()) throw new AIError('off', 'AI is switched off. You can turn it on in Settings, or use the free features without it.');
       const req = { prompt, system: o.system === undefined ? GUARDRAIL : o.system, json: !!o.json, image: o.image };
+      if (c.provider === 'gateway') return gatewayGenerate(c, req);
       return c.provider === 'gemini' ? geminiGenerate(c, req) : openaiGenerate(c, req);
     },
     async json(prompt) {
@@ -229,6 +244,12 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     // Settings > "Test": proves the key works and lists the models it can use.
     async test() {
       const c = cfg();
+      if (c.provider === 'gateway') {
+        const base = String(c.baseUrl || '').trim().replace(/\/+$/, '');
+        if (!base) throw new AIError('other', 'Paste your Cloudflare Worker Gateway URL first.');
+        const res = await call(base + '/health', { method: 'GET' }, 'gateway', base, 8000);
+        return res.ok ? 'Connected to Shared AI Gateway! Zero learner keys needed.' : 'Gateway responded, check URL.';
+      }
       if (c.provider === 'gemini') {
         if (!c.key) throw new AIError('auth', 'Paste your key first.');
         discovered = null; const ids = await geminiModels(c.key); const pick = MM.pickGeminiModel(ids);
