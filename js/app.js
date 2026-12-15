@@ -301,16 +301,34 @@
   }
 
   // ----- notes -----
+  const hlText = (t) => esc(t).replace(/==([^=]+)==/g, '<mark class="hl-term">$1</mark>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const renderDiagram = (diag) => {
+    if (!diag || !diag.steps || !diag.steps.length) return '';
+    const arrow = diag.type === 'cycle' ? '↻' : diag.type === 'layers' ? '↕' : '↓';
+    return `<div class="diag-box">
+      <div class="diag-head"><span>🗺️ ${esc(diag.title || 'Labelled Diagram')}</span><span class="diag-type">${esc(diag.type.toUpperCase())}</span></div>
+      <div class="diag-flow">${diag.steps.map((st, idx) => `
+        <div class="diag-node diag-${esc(st.color || 'blue')}">
+          <div class="diag-num">${idx + 1}</div>
+          <div><div class="diag-lbl">${esc(st.label)}</div>${st.detail ? `<div class="diag-det">${hlText(st.detail)}</div>` : ''}</div>
+        </div>
+        ${idx < diag.steps.length - 1 ? `<div class="diag-arrow">${arrow}</div>` : (diag.type === 'cycle' ? `<div class="diag-arrow">↻ Repeats back to 1</div>` : '')}
+      `).join('')}</div>
+    </div>`;
+  };
   function notesTab(set) {
     const s = set.summary;
     const ai = aiOn() ? btn('ai-summary', s ? 'Rewrite summary with AI' : 'Make a summary with AI', { icon: 'spark', data: ` data-id="${set.id}"` }) : '';
     let sum = '';
     if (s) {
-      sum = `<div class="card"><h2>Summary</h2>${s.overview ? `<p>${esc(s.overview)}</p>` : ''}
-        ${s.key_definitions.length ? `<h3>Key definitions</h3><dl>${s.key_definitions.map((d) => `<dt>${esc(d.term)}</dt><dd>${esc(d.definition)}</dd>`).join('')}</dl>` : ''}
-        ${s.core_concepts.map((c) => `<h3>${esc(c.heading)}</h3><ul>${c.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`).join('')}
-        ${s.formulas_or_rules.length ? `<h3>Formulas and rules</h3><ul class="formulas">${s.formulas_or_rules.map((f) => `<li><b>${esc(f.name)}</b> ${f.expression ? `<code>${esc(f.expression)}</code>` : ''} ${f.notes ? `<span class="muted">${esc(f.notes)}</span>` : ''}</li>`).join('')}</ul>` : ''}
-        ${s.exam_tips.length ? `<h3>Exam tips</h3><ul>${s.exam_tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
+      sum = `<div class="card sum-card">
+        <div class="sum-hero"><h2>📘 ${esc(set.title)}</h2>${s.overview ? `<p class="sum-overview">${hlText(s.overview)}</p>` : ''}</div>
+        ${renderDiagram(s.diagram)}
+        ${s.key_definitions.length ? `<div class="sum-sec"><h3>🔑 Key Definitions</h3><div class="def-grid">${s.key_definitions.map((d) => `<div class="def-card"><div class="def-term">${esc(d.term)}</div><div class="def-val">${hlText(d.definition)}</div></div>`).join('')}</div></div>` : ''}
+        ${s.core_concepts.map((c, idx) => `<div class="sum-sec concept-box concept-${idx % 4}"><h3>${esc(c.heading)}</h3><ul>${c.points.map((p) => `<li>${hlText(p)}</li>`).join('')}</ul></div>`).join('')}
+        ${s.formulas_or_rules.length ? `<div class="sum-sec formula-box"><h3>🧮 Formulas & Rules</h3><ul class="formulas">${s.formulas_or_rules.map((f) => `<li><b>${esc(f.name)}</b> ${f.expression ? `<code>${esc(f.expression)}</code>` : ''} ${f.notes ? `<span class="muted">${hlText(f.notes)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+        ${s.exam_tips.length ? `<div class="sum-sec tip-box"><h3>💡 Matric Exam Tips</h3><ul>${s.exam_tips.map((t) => `<li>${hlText(t)}</li>`).join('')}</ul></div>` : ''}
+      </div>`;
     }
     const notes = U.editNotes
       ? `<label class="field"><span class="sr">Notes</span><textarea id="notes-edit" rows="14" data-bind="notesDraft">${esc(U.notesDraft)}</textarea></label><div class="row">${btn('notes-save', 'Save notes', { cls: 'primary', data: ` data-id="${set.id}"` })}${btn('notes-cancel', 'Cancel')}</div>`
