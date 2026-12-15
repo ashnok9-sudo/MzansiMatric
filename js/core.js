@@ -258,6 +258,15 @@
     cards: set.cards.map((c) => ({ front: c.front, back: c.back, hint: c.hint })),
     questions: set.questions.map((q) => ({ type: q.type, marks: q.marks, question: q.question, options: q.options, answer: q.answer, memo: q.memo })),
   });
+  MM.sanitizeSvg = (raw) => {
+    const s = String(raw || '').trim();
+    if (!/^<svg[\s>]/i.test(s) || !/<\/svg>\s*$/i.test(s)) return '';
+    return s
+      .replace(/<\s*(script|foreignObject|iframe|object|embed|style)[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '')
+      .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/javascript:/gi, '')
+      .slice(0, 16000);
+  };
   const cleanSummary = (s) => {
     if (!s || typeof s !== 'object') return null;
     const arr = (v) => (Array.isArray(v) ? v : []);
@@ -276,6 +285,7 @@
     }
     return {
       overview: str(s.overview, 2500),
+      svg_diagram: MM.sanitizeSvg(s.svg_diagram),
       diagram,
       key_definitions: arr(s.key_definitions).slice(0, 30).map((d) => ({ term: str(d && d.term, 200), definition: str(d && d.definition, 800) })).filter((d) => d.term),
       core_concepts: arr(s.core_concepts).slice(0, 20).map((c) => ({ heading: str(c && c.heading, 200), points: arr(c && c.points).slice(0, 15).map((p) => str(p, 700)).filter(Boolean) })).filter((c) => c.heading),
