@@ -1,0 +1,12 @@
+name = "mzansimatric-gateway"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Create a KV namespace in Cloudflare Dashboard or via: npx wrangler kv namespace create CACHE_KV
+# [[kv_namespaces]]
+# binding = "CACHE_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+# Add secrets via:
+# npx wrangler secret put GEMINI_API_KEY
+# npx wrangler secret put GROQ_API_KEY
