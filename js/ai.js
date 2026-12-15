@@ -84,7 +84,7 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     const who = provider === 'gemini' ? 'Google' : provider === 'ollama' ? 'Ollama' : 'The AI service';
     let detail = ''; try { detail = (JSON.parse(bodyText).error || {}).message || ''; } catch (e) { detail = String(bodyText || '').slice(0, 200); }
     if (status === 401 || status === 403 || /api key not valid|invalid api key|permission/i.test(detail)) return new AIError('auth', `${who} did not accept the key. Check that you pasted all of it, and that your account is allowed to use it.`);
-    if (status === 404) return new AIError('model', `${who} could not find that model. Clear the model box in Settings to let the app choose one.`);
+    if (status === 404) return new AIError('model', `${who} could not find that model. ${detail || 'Clear the model box in Settings to let the app choose one.'}`);
     if (status === 429) return new AIError('quota', 'You have used up the free allowance for now. Wait a minute and try again, or come back tomorrow.');
     if (status >= 500) return new AIError('busy', `${who} is busy right now. Try again in a moment.`);
     return new AIError('other', `${who} said no (${status}). ${detail}`.trim());
@@ -141,7 +141,12 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     throw new AIError('model', 'No Gemini model was available for this key. Open Settings and type a model name from aistudio.google.com.');
   }
 
-  const openaiBase = (c) => String(c.baseUrl || (MM.PROVIDERS[c.provider] || {}).baseUrl || '').replace(/\/+$/, '');
+  const openaiBase = (c) => {
+    let b = String(c.baseUrl || (MM.PROVIDERS[c.provider] || {}).baseUrl || '').trim().replace(/\/+$/, '');
+    if (b === 'https://api.groq.com') b = 'https://api.groq.com/openai/v1';
+    if (b === 'https://api.x.ai') b = 'https://api.x.ai/v1';
+    return b;
+  };
   const openaiHeaders = (c) => Object.assign({ 'Content-Type': 'application/json' }, c.key ? { Authorization: 'Bearer ' + c.key } : {});
   const skipModel = /embed|whisper|guard|tts|transcri|moderation|rerank|image|vision-preview|orpheus|playai/i;
   async function openaiModels(c) {
@@ -158,36 +163,41 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     const base = openaiBase(c);
     if (!base) throw new AIError('other', 'Add the service address in Settings first.');
     let model = String(c.model || '').trim();
-    const pickLive = async (wantVision) => {
-      const ids = await openaiModels(c);
+    let liveIds = null;
+    const getLiveIds = async (wantVision) => {
+      if (!liveIds) liveIds = await openaiModels(c);
       if (wantVision) {
-        const vis = ids.find((id) => /scout|maverick|vision|llama-4/i.test(id));
-        if (vis) return vis;
+        const vis = liveIds.filter((id) => /scout|maverick|vision|llama-4/i.test(id));
+        if (vis.length) return vis;
       }
-      if (ids.length) return ids[0];
-      throw new AIError('model', 'No models were found. Type a model name in Settings.');
+      return liveIds;
     };
+    const candidates = [];
     if (o.image && base.includes('groq.com')) {
-      model = await pickLive(true);
-    } else if (!model) {
-      model = await pickLive(false);
+      candidates.push(...(await getLiveIds(true)));
+    } else if (model) {
+      candidates.push(model);
+      try { for (const id of await getLiveIds(false)) if (id !== model) candidates.push(id); } catch (e) { /* keep user model */ }
+    } else {
+      candidates.push(...(await getLiveIds(false)));
     }
+    if (!candidates.length) throw new AIError('model', 'No models were found. Type a model name in Settings.');
+
     const userContent = o.image ? [{ type: 'text', text: o.prompt }, { type: 'image_url', image_url: { url: `data:${o.image.mime};base64,${o.image.base64}` } }] : o.prompt;
     const messages = [].concat(o.system ? [{ role: 'system', content: o.system }] : [], [{ role: 'user', content: userContent }]);
-    const sendReq = (m) => call(base + '/chat/completions', { method: 'POST', headers: openaiHeaders(c), body: JSON.stringify({ model: m, messages, temperature: o.json ? 0.3 : 0.5 }) }, c.provider, base, o.json ? 55000 : 30000);
-    let data;
-    try {
-      data = await sendReq(model);
-    } catch (e) {
-      if (e.kind === 'model') {
-        const fallback = await pickLive(!!o.image);
-        if (fallback && fallback !== model) data = await sendReq(fallback);
-        else throw e;
-      } else { throw e; }
+    let lastErr = null;
+    for (const m of candidates.slice(0, 3)) {
+      try {
+        const data = await call(base + '/chat/completions', { method: 'POST', headers: openaiHeaders(c), body: JSON.stringify({ model: m, messages, temperature: o.json ? 0.3 : 0.5 }) }, c.provider, base, o.json ? 55000 : 30000);
+        const out = String((((data.choices || [])[0] || {}).message || {}).content || '').trim();
+        if (!out) throw new AIError('blocked', 'The AI did not give an answer. Try again.');
+        return out;
+      } catch (e) {
+        lastErr = e;
+        if (e.kind !== 'model') throw e;
+      }
     }
-    const out = String((((data.choices || [])[0] || {}).message || {}).content || '').trim();
-    if (!out) throw new AIError('blocked', 'The AI did not give an answer. Try again.');
-    return out;
+    throw lastErr || new AIError('model', 'No working model was found.');
   }
 
   // ---------- public API ----------
