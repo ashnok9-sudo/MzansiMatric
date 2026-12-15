@@ -9,7 +9,7 @@
   const U = {
     route: { name: 'home' }, toast: null, busy: '', modal: null, focus: null,
     draft: { title: '', subject: S.settings.lastSubject || 'Physical Sciences', notes: '', bulk: '', files: [], mode: 'notes', ai: { cards: true, quiz: true, summary: true }, nCards: 12, nQuiz: 8 },
-    fc: null, qz: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatImage: null, chatBusy: false, quizMode: 'mixed',
+    fc: null, qz: null, mathDrill: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatImage: null, chatBusy: false, quizMode: 'mixed',
     sessionSec: 0, timerPaused: false, starterFilter: 'All',
     listen: { playing: false, paused: false, items: [], idx: -1, kind: 'cards' },
   };
@@ -275,11 +275,29 @@
         <div class="row center-row wrap">${q.missed.length ? btn('qz-retry', `Retry the ${q.missed.length} I missed`, { cls: 'primary' }) : ''}${btn('qz-end', 'Back to quiz home')}</div></div>${missed ? `<h3>Review these</h3><ol class="missed">${missed}</ol>` : ''}`;
     }
     if (q) return quizQuestion(set, q);
+    if (U.mathDrill && MM.MathGen) {
+      const m = U.mathDrill, cur = m.prob;
+      return `<div class="fc-top"><span>⚡ Unlimited CAPS Maths Lit Practice</span>${btn('math-end', 'Back to quiz', { cls: 'ghost' })}</div>
+        <div class="card">
+          <div class="row wrap" style="margin-bottom:10px;">
+            <select data-act-change="math-topic" style="width:auto;">${MM.MathGen.topics.map((t) => `<option value="${t.id}"${m.topic === t.id ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
+            <span class="chip">${esc(cur.topic)}</span>
+          </div>
+          <p class="qtext">${esc(cur.question)}</p>
+          ${!m.checked ? `<label class="field"><span>Your answer</span><input type="text" id="math-ans" data-bind="mathDrill.input" value="${esc(m.input)}" placeholder="e.g. 500 or R500,00"></label>
+            <div class="row wrap">${btn('math-check', 'Check answer', { cls: 'primary' })}${btn('math-hint', 'Hint')}${btn('math-next', 'Skip / Next →', { cls: 'ghost' })}</div>
+            ${m.showHint ? `<p class="muted" style="margin-top:8px;">💡 ${esc(cur.hint)}</p>` : ''}`
+          : `<div class="feedback ${m.ok ? 'ok' : 'no'}"><b>${m.ok ? 'Correct! ✓' : 'Not quite — check the steps below.'}</b> Answer: <b>${esc(cur.displayAnswer)}</b></div>
+            <div class="memo-box"><h4>CAPS Step-by-Step Working</h4><p class="pre">${esc(cur.steps.join('\n'))}</p></div>
+            <div class="row end" style="margin-top:10px;">${btn('math-next', 'Next problem →', { cls: 'primary' })}</div>`}
+        </div>`;
+    }
     const canQuick = set.cards.length >= 4, n = set.questions.length;
     return `<div class="card center"><h2>Test yourself</h2><p class="muted">Quiz questions earn marks like the real exam.</p>
       <div class="row center-row wrap">${n ? btn('qz-start', `Start quiz (${n} questions)`, { cls: 'primary', data: ' data-src="set"' }) : ''}${canQuick ? btn('qz-start', 'Quick quiz from my flashcards', { cls: n ? '' : 'primary', icon: 'shuffle', data: ' data-src="quick"' }) : ''}</div>
+      ${MM.MathGen ? `<div class="row center-row" style="margin-top:10px;">${btn('math-start', '⚡ Unlimited CAPS Maths Lit Practice (0ms, No AI)', { cls: 'good' })}</div>` : ''}
       ${!n && !canQuick ? '<p class="muted">Add at least 4 flashcards, or some questions, to start a quiz.</p>' : ''}
-      ${aiOn() ? `<div class="row center-row">${btn('ai-quiz', 'Write more questions with AI', { icon: 'spark', ghost: 1, cls: 'ghost' })}</div>` : '<p class="tiny muted">Tip: the quick quiz uses your own flashcards and needs no AI.</p>'}</div>`;
+      ${aiOn() ? `<div class="row center-row">${btn('ai-quiz', 'Write more questions with AI', { icon: 'spark', ghost: 1, cls: 'ghost' })}</div>` : '<p class="tiny muted">Tip: the quick quiz & Maths Lit practice need no AI.</p>'}</div>`;
   }
   function quizQuestion(set, q) {
     const item = q.items[q.i], r = q.result;
@@ -396,6 +414,91 @@
         <text x="491" y="122" text-anchor="middle" font-size="10" fill="#1e293b">Polar Easterlies blow</text>
         <text x="300" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">0° Low (Rain) → 30° High (Dry/Deserts) → 60° Low (Mid-latitude Cyclones) → 90° High</text>
       </svg>`
+    },
+    {
+      match: /break[\s-]?even|tariffs|income\s+and\s+expenses|vat/i,
+      title: 'Break-Even Graph (Maths Lit Finance)',
+      svg: `<svg viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="592" height="232" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <line x1="60" y1="200" x2="540" y2="200" stroke="#334155" stroke-width="2"/>
+        <line x1="60" y1="30" x2="60" y2="200" stroke="#334155" stroke-width="2"/>
+        <text x="300" y="224" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Number of Items Sold →</text>
+        <text x="26" y="115" text-anchor="middle" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 26 115)">Rand (R) →</text>
+        <line x1="60" y1="150" x2="510" y2="85" stroke="#dc2626" stroke-width="3"/>
+        <text x="515" y="88" font-size="11" font-weight="700" fill="#dc2626">Expenses</text>
+        <line x1="60" y1="200" x2="510" y2="45" stroke="#16a34a" stroke-width="3"/>
+        <text x="515" y="48" font-size="11" font-weight="700" fill="#16a34a">Income</text>
+        <circle cx="290" cy="121" r="7" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+        <line x1="290" y1="121" x2="290" y2="200" stroke="#94a3b8" stroke-dasharray="4 3"/>
+        <text x="290" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">Break-Even Point</text>
+        <text x="175" y="182" font-size="10" font-weight="700" fill="#dc2626">LOSS AREA</text>
+        <text x="415" y="65" font-size="10" font-weight="700" fill="#16a34a">PROFIT AREA</text>
+        <text x="68" y="144" font-size="9" fill="#64748b">Fixed Cost</text>
+      </svg>`
+    },
+    {
+      match: /box[\s-]?and[\s-]?whisker|interquartile|iqr|quartiles/i,
+      title: 'Box-and-Whisker Plot (25% Per Section)',
+      svg: `<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="592" height="192" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <line x1="50" y1="140" x2="550" y2="140" stroke="#334155" stroke-width="2"/>
+        <line x1="80" y1="90" x2="180" y2="90" stroke="#2563eb" stroke-width="3"/>
+        <line x1="80" y1="72" x2="80" y2="108" stroke="#2563eb" stroke-width="3"/>
+        <rect x="180" y="62" width="210" height="56" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+        <line x1="275" y1="62" x2="275" y2="118" stroke="#dc2626" stroke-width="3"/>
+        <line x1="390" y1="90" x2="510" y2="90" stroke="#2563eb" stroke-width="3"/>
+        <line x1="510" y1="72" x2="510" y2="108" stroke="#2563eb" stroke-width="3"/>
+        <text x="80" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Min</text>
+        <text x="180" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">Q1 (25%)</text>
+        <text x="275" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">Q2 Median</text>
+        <text x="390" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">Q3 (75%)</text>
+        <text x="510" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Max</text>
+        <text x="130" y="82" text-anchor="middle" font-size="10" fill="#475569">25%</text>
+        <text x="228" y="95" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">25%</text>
+        <text x="332" y="95" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">25%</text>
+        <text x="450" y="82" text-anchor="middle" font-size="10" fill="#475569">25%</text>
+        <text x="285" y="42" text-anchor="middle" font-size="11" font-weight="800" fill="#0f766e">IQR = Q3 − Q1 (Middle 50% of data)</text>
+      </svg>`
+    },
+    {
+      match: /b-bbee|bbbee|pillars|skills\s+development|bcea|lra/i,
+      title: '5 Pillars of B-BBEE (Business Studies P1)',
+      svg: `<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="592" height="192" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <rect x="20" y="20" width="560" height="32" rx="8" fill="#ea580c"/>
+        <text x="300" y="41" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">B-BBEE Scorecard (5 Pillars)</text>
+        <rect x="20" y="64" width="104" height="105" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text x="72" y="110" text-anchor="middle" font-size="11" font-weight="800" fill="#1e40af">1. Ownership</text>
+        <rect x="134" y="64" width="104" height="105" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+        <text x="186" y="102" text-anchor="middle" font-size="11" font-weight="800" fill="#166534">2. Management</text>
+        <text x="186" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#166534">Control</text>
+        <rect x="248" y="64" width="104" height="105" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+        <text x="300" y="102" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">3. Skills</text>
+        <text x="300" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">Development</text>
+        <rect x="362" y="64" width="104" height="105" rx="10" fill="#f3e8ff" stroke="#8b5cf6" stroke-width="2"/>
+        <text x="414" y="102" text-anchor="middle" font-size="10" font-weight="800" fill="#5b21b6">4. Enterprise &amp;</text>
+        <text x="414" y="118" text-anchor="middle" font-size="10" font-weight="800" fill="#5b21b6">Supplier Dev</text>
+        <rect x="476" y="64" width="104" height="105" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+        <text x="528" y="102" text-anchor="middle" font-size="10" font-weight="800" fill="#991b1b">5. Socio-Econ</text>
+        <text x="528" y="118" text-anchor="middle" font-size="10" font-weight="800" fill="#991b1b">Development</text>
+      </svg>`
+    },
+    {
+      match: /dna|transcription|translation|mrna|ribosome/i,
+      title: 'Protein Synthesis: Transcription → Translation',
+      svg: `<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="592" height="192" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <rect x="24" y="28" width="240" height="140" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+        <text x="144" y="52" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">1. NUCLEUS (Transcription)</text>
+        <text x="144" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">DNA unzips → mRNA made</text>
+        <text x="144" y="112" text-anchor="middle" font-size="10" fill="#475569">(A–U, C–G base pairing)</text>
+        <text x="144" y="142" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3aed">mRNA leaves via nuclear pore →</text>
+        <rect x="300" y="28" width="276" height="140" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+        <text x="438" y="52" text-anchor="middle" font-size="12" font-weight="800" fill="#166534">2. RIBOSOME (Translation)</text>
+        <text x="438" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">mRNA codons read at ribosome</text>
+        <text x="438" y="112" text-anchor="middle" font-size="10" fill="#475569">tRNA anticodons bring amino acids</text>
+        <text x="438" y="142" text-anchor="middle" font-size="11" font-weight="800" fill="#15803d">→ Polypeptide / Protein formed!</text>
+      </svg>`
     }
   ];
   const findCapsDiagram = (set) => {
@@ -493,8 +596,32 @@
   }
 
   // ----- ask the tutor -----
+  function compressImage(file) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const max = 1024;
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w >= h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        const canvas = doc.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        resolve({ mime: 'image/jpeg', base64: dataUrl.split(',')[1], dataUrl, name: (file.name || 'photo').replace(/\.\w+$/, '.jpg') });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  }
   async function loadChatImage(file) {
     if (!file || !/^image\//i.test(file.type || '')) { toast('Please choose or paste an image file (PNG, JPG, WEBP).', 'info'); return; }
+    const compressed = await compressImage(file);
+    if (compressed) { U.chatImage = compressed; render(); return; }
     const buf = new Uint8Array(await file.arrayBuffer()); let bin = '';
     for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const mime = file.type || 'image/jpeg'; const base64 = btoa(bin);
@@ -524,6 +651,8 @@
     const st = S.settings, key = MM.getKey();
     const prov = (id, title, desc) => `<label class="prov ${st.provider === id ? 'on' : ''}"><input type="radio" name="prov" value="${id}" data-act-change="provider"${st.provider === id ? ' checked' : ''}><span><b>${title}</b><small>${desc}</small></span></label>`;
     let cfg = '';
+    if (st.provider === 'gateway') cfg = `<p class="muted">Connects to your shared Cloudflare Worker (<code>worker/worker.js</code>) so learners need <b>zero API keys</b>.</p>
+      <label class="field"><span>Gateway Worker URL</span><input type="text" data-bind="S.settings.baseUrl" data-after="save" value="${esc(st.baseUrl)}" placeholder="https://mzansimatric-gateway.yourname.workers.dev"></label>`;
     if (st.provider === 'gemini') cfg = `<p class="muted">Get a free key at <b>aistudio.google.com</b> (sign in, choose “Get API key”). Paste it below.</p>
       <label class="field"><span>Key</span><input type="password" autocomplete="off" spellcheck="false" id="s-key" value="${esc(key)}" data-key placeholder="Paste your key"></label>
       <label class="field"><span>Model <small>(leave empty to let the app choose)</small></span><input type="text" data-bind="S.settings.model" data-after="save" value="${esc(st.model)}" placeholder="auto"></label>`;
@@ -537,7 +666,7 @@
     return `<header class="page-h"><h1>Settings</h1></header>
       <section class="card"><h2>${icon('spark')} AI helper <small class="muted">(optional)</small></h2>
         <div class="banner warn"><b>Please read:</b> Google, Groq and most AI companies only allow people <b>18 or older</b> to make an account and get a key. If you are under 18, ask a parent, guardian or teacher to set it up (and check the service's rules), or just use MzansiMatric without AI, or with Ollama on your own computer. Never type your name, address, ID number or other personal details into an AI service. Free plans can be read by the company's staff and used to improve their products.</div>
-        <div class="provs">${prov('none', 'No AI', 'Free, private, works offline. Recommended to start.')}${prov('gemini', 'Google Gemini', 'Free tier (18+). Reads photos and PDFs of notes.')}${prov('openai', 'Groq or other', 'Free tiers available (18+).')}${prov('ollama', 'Ollama (my computer)', 'No account. Needs a fairly strong computer.')}</div>
+        <div class="provs">${prov('none', 'No AI', 'Free, private, works offline. Recommended to start.')}${prov('gateway', 'Shared Gateway', 'Zero learner keys! Uses your Cloudflare Worker.')}${prov('gemini', 'Google Gemini', 'Free tier (18+). Reads photos and PDFs of notes.')}${prov('openai', 'Groq or other', 'Free tiers available (18+).')}${prov('ollama', 'Ollama (my computer)', 'No account. Needs a fairly strong computer.')}</div>
         ${cfg}${st.provider !== 'none' ? `<div class="row wrap">${btn('ai-test', 'Test connection', { icon: 'check' })}${key ? btn('key-forget', 'Forget my key', { icon: 'trash' }) : ''}</div><p class="tiny muted">Your key is saved only in this browser and is only sent to the service you chose. Anyone using this device can see it, so do not use a shared computer.</p>` : ''}</section>
       <section class="card"><h2>Study</h2><div class="row wrap">
         <label class="field inline"><span>Daily goal (cards and questions)</span><input type="number" min="5" max="500" data-bind="S.settings.dailyGoal" data-after="save" value="${st.dailyGoal}"></label>
@@ -623,6 +752,21 @@
 
   const A = {
     go: (el) => go(el.dataset.to),
+    'math-start': () => { U.mathDrill = { topic: 'all', prob: MM.MathGen.generate('all'), input: '', checked: false, ok: false, showHint: false }; render(); },
+    'math-end': () => { U.mathDrill = null; render(); },
+    'math-hint': () => { if (U.mathDrill) { U.mathDrill.showHint = true; render(); } },
+    'math-check': () => {
+      const m = U.mathDrill; if (!m) return;
+      if (!String(m.input || '').trim()) { toast('Type your answer first.', 'info'); return; }
+      m.ok = m.prob.check(m.input); m.checked = true;
+      if (m.ok) MM.bump(S, 'questions');
+      save(); render();
+    },
+    'math-next': () => {
+      const t = U.mathDrill ? U.mathDrill.topic : 'all';
+      U.mathDrill = { topic: t, prob: MM.MathGen.generate(t), input: '', checked: false, ok: false, showHint: false };
+      render();
+    },
     'timer-toggle': () => { U.timerPaused = !U.timerPaused; render(); },
     'starter-filter': (el) => { U.starterFilter = el.dataset.sub || 'All'; render(); },
     'welcome-close': () => { S.settings.welcomed = true; save(); render(); },
@@ -798,6 +942,10 @@
       if (el.dataset.after === 'save') { save(); if (el.dataset.bind === 'S.settings.rate') render(); }
       if (el.dataset.after === 'theme') { save(); applyTheme(); }
       if (el.dataset.bind === 'S.settings.model' || el.dataset.bind === 'S.settings.baseUrl') MM.AI.resetDiscovery();
+    }
+    if (el.dataset.actChange === 'math-topic') {
+      U.mathDrill = { topic: el.value, prob: MM.MathGen.generate(el.value), input: '', checked: false, ok: false, showHint: false };
+      render();
     }
     if (el.dataset.actChange === 'provider') {
       S.settings.provider = el.value; S.settings.model = ''; if (el.value === 'ollama') S.settings.baseUrl = MM.PROVIDERS.ollama.baseUrl; else if (el.value === 'openai') S.settings.baseUrl = MM.PROVIDERS.openai.baseUrl; else S.settings.baseUrl = '';
