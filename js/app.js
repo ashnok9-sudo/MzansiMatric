@@ -9,7 +9,7 @@
   const U = {
     route: { name: 'home' }, toast: null, busy: '', modal: null, focus: null,
     draft: { title: '', subject: S.settings.lastSubject || 'Physical Sciences', notes: '', bulk: '', files: [], mode: 'notes', ai: { cards: true, quiz: true, summary: true }, nCards: 12, nQuiz: 8 },
-    fc: null, qz: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatBusy: false, quizMode: 'mixed',
+    fc: null, qz: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatImage: null, chatBusy: false, quizMode: 'mixed',
     sessionSec: 0, timerPaused: false, starterFilter: 'All',
     listen: { playing: false, paused: false, items: [], idx: -1, kind: 'cards' },
   };
@@ -493,15 +493,28 @@
   }
 
   // ----- ask the tutor -----
+  async function loadChatImage(file) {
+    if (!file || !/^image\//i.test(file.type || '')) { toast('Please choose or paste an image file (PNG, JPG, WEBP).', 'info'); return; }
+    const buf = new Uint8Array(await file.arrayBuffer()); let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const mime = file.type || 'image/jpeg'; const base64 = btoa(bin);
+    U.chatImage = { mime, base64, dataUrl: `data:${mime};base64,${base64}`, name: file.name || 'screenshot.png' };
+    render();
+  }
   function askTab(set, dock) {
-    const msgs = set.chat.map((m) => `<div class="msg ${m.role}"><div class="who">${m.role === 'user' ? 'You' : 'Tutor'}</div>${m.role === 'user' ? `<p>${esc(m.content)}</p>` : md(m.content)}</div>`).join('');
-    const chips = ['Explain the main idea like I\'m new to this', 'Quiz me on the hardest part', 'What should I focus on most?'];
+    const msgs = set.chat.map((m) => `<div class="msg ${m.role}"><div class="who">${m.role === 'user' ? 'You' : 'Tutor'}</div>${m.hasImage ? '<div class="tiny muted">📷 Image / Past paper attached</div>' : ''}${m.role === 'user' ? `<p>${esc(m.content)}</p>` : md(m.content)}</div>`).join('');
+    const chips = ['Teach me step-by-step + give me practice questions', 'Explain the main idea like I\'m new to this', 'Quiz me on the hardest part', 'What should I focus on most?'];
     const idp = dock ? 'dock' : 'main';
-    if (!aiOn()) return `<div class="card chat-off"><h3>${icon('chat')} Ask anything</h3><p class="muted">The tutor is an AI feature. Turn it on in Settings to ask questions about this set. Everything else here works without it.</p>${btn('go', 'Set up AI (optional)', { data: ' data-to="#/settings"' })}</div>`;
+    if (!aiOn()) return `<div class="card chat-off"><h3>${icon('chat')} Ask anything</h3><p class="muted">The tutor is an AI feature. Turn it on in Settings to ask questions or upload past-paper screenshots. Everything else here works without it.</p>${btn('go', 'Set up AI (optional)', { data: ' data-to="#/settings"' })}</div>`;
+    const preview = U.chatImage ? `<div class="chat-img-preview"><img src="${U.chatImage.dataUrl}" alt="Attached screenshot"><div><div class="tiny"><b>${esc(U.chatImage.name)}</b></div><button type="button" class="link tiny" data-act="chat-img-clear">Remove image</button></div></div>` : '';
     return `<div class="chat ${dock ? 'chat-dock' : ''}"><h3>${icon('chat')} Ask anything</h3>
-      <div class="msgs" id="msgs-${idp}">${msgs || `<p class="muted">Ask any school question (or about this set). I explain simply!</p><div class="chips">${chips.map((c) => `<button type="button" class="chipbtn" data-act="chat-chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
+      <div class="msgs" id="msgs-${idp}">${msgs || `<p class="muted">Ask any CAPS question, or attach/paste (Ctrl+V) a past-paper screenshot for step-by-step help!</p><div class="chips">${chips.map((c) => `<button type="button" class="chipbtn" data-act="chat-chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
         ${U.chatBusy ? '<div class="msg assistant"><div class="who">Tutor</div><p class="typing">Thinking…</p></div>' : ''}</div>
-      <form class="chat-form" data-submit="chat"><label class="sr" for="chat-${idp}">Your question</label><textarea id="chat-${idp}" rows="2" data-bind="chatDraft" placeholder="Ask any school question (or about this topic)…">${esc(U.chatDraft)}</textarea>
+      ${preview}
+      <form class="chat-form" data-submit="chat"><label class="sr" for="chat-${idp}">Your question</label>
+        <input type="file" id="chat-img-file-${idp}" data-file="chat-img" accept="image/*" class="sr">
+        <button type="button" class="btn chat-attach-btn" data-act="chat-img-pick" data-target="chat-img-file-${idp}" title="Attach past paper or screenshot">📷</button>
+        <textarea id="chat-${idp}" rows="2" data-bind="chatDraft" placeholder="Ask any CAPS question or paste (Ctrl+V) a screenshot…">${esc(U.chatDraft)}</textarea>
         <button class="btn primary" type="submit"${U.chatBusy ? ' disabled' : ''} aria-label="Send">${icon('chat')}</button></form>
       <p class="tiny muted">AI can make mistakes. Check important facts in your textbook.</p>${set.chat.length ? `<button type="button" class="link" data-act="chat-clear">Clear chat</button>` : ''}</div>`;
   }
@@ -662,7 +675,9 @@
     'tts-pause': () => { const L = U.listen; if (L.paused) g.speechSynthesis.resume(); else g.speechSynthesis.pause(); L.paused = !L.paused; render(); },
     'tts-stop': () => { TTS.stop(); render(); },
     'chat-chip': (el) => sendChat(el.dataset.q),
-    'chat-clear': () => { findSet(U.route.id).chat = []; save(); render(); },
+    'chat-img-pick': (el) => { const inp = doc.getElementById(el.dataset.target); if (inp) { inp.value = ''; inp.click(); } },
+    'chat-img-clear': () => { U.chatImage = null; render(); },
+    'chat-clear': () => { findSet(U.route.id).chat = []; U.chatImage = null; save(); render(); },
     'share-open': async (el) => { const set = findSet(el.dataset.id); const code = await MM.encodeShare(set); openModal({ type: 'share', title: set.title, code, setId: set.id }); },
     'copy-link': () => copy(g.location.origin + g.location.pathname + '#import=' + U.modal.code, 'Link copied. Paste it into WhatsApp.'),
     'copy-code': () => copy(U.modal.code, 'Code copied.'),
@@ -686,10 +701,14 @@
 
   async function sendChat(question) {
     const set = findSet(U.route.id); question = String(question || '').trim();
-    if (!set || !question || U.chatBusy) return;
-    set.chat.push({ role: 'user', content: question.slice(0, 2000) }); U.chatDraft = ''; U.chatBusy = true; render();
+    const img = U.chatImage;
+    if (!set || (!question && !img) || U.chatBusy) return;
+    const askText = question || 'Please read this past paper / screenshot and guide me step-by-step using South African CAPS methods, then give me a practice question to check if I understand.';
+    set.chat.push({ role: 'user', content: askText.slice(0, 2000), hasImage: !!img });
+    U.chatDraft = ''; U.chatImage = null; U.chatBusy = true; render();
     try {
-      const text = await MM.AI.text(MM.Prompts.tutor(set.subject, set.title, sourceText(set), set.chat.slice(0, -1), question));
+      const opts = img ? { image: { mime: img.mime, base64: img.base64 } } : undefined;
+      const text = await MM.AI.text(MM.Prompts.tutor(set.subject, set.title, sourceText(set), set.chat.slice(0, -1), askText), opts);
       set.chat.push({ role: 'assistant', content: text });
     } catch (e) { set.chat.push({ role: 'assistant', content: '⚠ ' + (e.message || 'Something went wrong.') }); }
     set.chat = set.chat.slice(-40); U.chatBusy = false; save(); render();
@@ -744,6 +763,7 @@
       MM.AI.resetDiscovery(); save(); render();
     }
     if (el.dataset.file === 'draft') { U.draft.files = U.draft.files.concat(Array.from(el.files)).slice(0, 6); render(); }
+    if (el.dataset.file === 'chat-img' && el.files[0]) { await loadChatImage(el.files[0]); }
     if (el.id === 'hidden-file' && el.files[0]) {
       const kind = el.dataset.kind; const file = el.files[0];
       try {
@@ -771,6 +791,11 @@
   });
   root.addEventListener('keydown', (e) => {   // Enter sends a chat message; Shift+Enter makes a new line
     if (e.key === 'Enter' && !e.shiftKey && e.target.dataset && e.target.dataset.bind === 'chatDraft') { e.preventDefault(); sendChat(U.chatDraft); }
+  });
+  root.addEventListener('paste', (e) => {
+    if (!e.target.dataset || e.target.dataset.bind !== 'chatDraft' || !e.clipboardData) return;
+    const item = Array.from(e.clipboardData.items || []).find((it) => it.type && it.type.startsWith('image/'));
+    if (item) { e.preventDefault(); loadChatImage(item.getAsFile()); }
   });
   doc.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && U.modal) { closeModal(); return; }
