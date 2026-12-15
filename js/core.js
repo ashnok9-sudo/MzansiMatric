@@ -50,7 +50,7 @@
   MM.storageOk = true;
 
   MM.defaults = () => ({
-    v: 1, sets: [], stats: { days: {} },
+    v: 1, sets: [], stats: { days: {}, totalSeconds: 0, unlocked: {} },
     settings: { theme: 'auto', provider: 'none', model: '', baseUrl: '', dailyGoal: 20, examDate: '', voice: '', rate: 1, welcomed: false },
   });
   MM.load = () => {
@@ -62,6 +62,8 @@
       base.sets = Array.isArray(d.sets) ? d.sets.filter((s) => s && s.id && Array.isArray(s.cards)) : [];
       base.sets.forEach((s) => { s.questions = Array.isArray(s.questions) ? s.questions : []; s.chat = Array.isArray(s.chat) ? s.chat : []; });
       base.stats = d.stats && d.stats.days ? d.stats : base.stats;
+      base.stats.totalSeconds = Math.max(0, Number(base.stats.totalSeconds) || 0);
+      base.stats.unlocked = (base.stats.unlocked && typeof base.stats.unlocked === 'object') ? base.stats.unlocked : {};
       Object.assign(base.settings, d.settings || {});
     } catch (e) { /* corrupt data: start fresh rather than crash */ }
     return base;
@@ -80,6 +82,51 @@
     day[kind] = (day[kind] || 0) + (n || 1);
   };
   MM.todayCount = (state) => { const d = state.stats.days[MM.dayKey()]; return d ? (d.cards || 0) + (d.questions || 0) : 0; };
+  MM.bumpTime = (state, sec) => {
+    sec = Math.max(0, sec | 0);
+    if (!sec) return;
+    const k = MM.dayKey();
+    const day = (state.stats.days[k] = state.stats.days[k] || { cards: 0, questions: 0, seconds: 0 });
+    day.seconds = (day.seconds || 0) + sec;
+    state.stats.totalSeconds = (state.stats.totalSeconds || 0) + sec;
+  };
+  MM.todaySeconds = (state) => { const d = state.stats.days[MM.dayKey()]; return d ? (d.seconds || 0) : 0; };
+  MM.totalSeconds = (state) => state.stats.totalSeconds || 0;
+  MM.formatDuration = (sec) => {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m`;
+    return `${s}s`;
+  };
+  MM.formatClock = (sec) => {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const p = (n) => String(n).padStart(2, '0');
+    return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+  };
+  MM.ACHIEVEMENTS = [
+    { id: 'first_min', icon: '🌱', title: 'First Step', desc: 'Study for 1 minute', check: (st) => MM.totalSeconds(st) >= 60 },
+    { id: 'focus_15', icon: '⏱️', title: 'Focus Mode', desc: 'Study for 15 minutes total', check: (st) => MM.totalSeconds(st) >= 900 },
+    { id: 'hero_30', icon: '🔥', title: 'Half-Hour Hero', desc: 'Study for 30 minutes total', check: (st) => MM.totalSeconds(st) >= 1800 },
+    { id: 'grinder_60', icon: '📚', title: 'Study Grinder', desc: 'Study for 1 hour total', check: (st) => MM.totalSeconds(st) >= 3600 },
+    { id: 'matric_180', icon: '🏆', title: 'Matric Machine', desc: 'Study for 3 hours total', check: (st) => MM.totalSeconds(st) >= 10800 },
+    { id: 'cards_10', icon: '🧠', title: 'Card Master', desc: 'Master 10 flashcards', check: (st) => st.sets.reduce((a, s) => a + s.cards.filter((c) => (c.box || 0) === 3).length, 0) >= 10 },
+    { id: 'goal_hit', icon: '🎯', title: 'Goal Crusher', desc: 'Reach your daily goal', check: (st) => MM.todayCount(st) >= Math.max(1, st.settings.dailyGoal | 0) },
+    { id: 'streak_3', icon: '📆', title: '3-Day Streak', desc: 'Study 3 days in a row', check: (st) => MM.streak(st) >= 3 },
+  ];
+  MM.checkAchievements = (state, now) => {
+    now = now || Date.now();
+    state.stats.unlocked = state.stats.unlocked || {};
+    const newly = [];
+    MM.ACHIEVEMENTS.forEach((a) => {
+      if (!state.stats.unlocked[a.id] && a.check(state)) {
+        state.stats.unlocked[a.id] = now;
+        newly.push(a);
+      }
+    });
+    return newly;
+  };
   MM.streak = (state, now) => {
     const d = new Date(now || Date.now());
     const active = (dt) => { const x = state.stats.days[MM.dayKey(dt)]; return x && (x.cards || x.questions); };
