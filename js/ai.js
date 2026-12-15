@@ -34,12 +34,12 @@
     summary: (subject, title, text) => `Task: Make a rich, easy-to-understand, colourful CAPS study guide from the learner's material.
 Do NOT make it too short — explain things in simple, friendly words so someone struggling can truly understand, while keeping all CAPS exam keywords.
 Wrap the most important keywords/concepts in ==double equals== like ==Hadley cell== or ==net force== so the app highlights them in colour!
-Also include ONE simple labelled diagram ("flow", "cycle", or "layers") with 3 to 6 clear labelled steps/parts.
+Also draw ONE simple, clear, labelled SVG diagram ("svg_diagram") using <svg viewBox="0 0 620 320" xmlns="http://www.w3.org/2000/svg"> with colourful shapes (<rect>, <circle>, <path>, <line>, <polygon>) and clear <text> labels so the learner can visually see how it works (NO scripts). Also include "diagram" steps.
 Subject: ${subject}
 Topic: ${title}
 ${JSON_ONLY}
 Use exactly this shape (empty arrays are fine):
-{"overview":"4-6 clear, simple sentences explaining the big picture with ==highlighted key terms==.","diagram":{"title":"Labelled diagram title","type":"flow","steps":[{"label":"Short step/part name","detail":"1 short simple sentence explaining what happens here","color":"blue"}]},"key_definitions":[{"term":"","definition":"Exact CAPS definition + simple explanation if helpful"}],"core_concepts":[{"heading":"Emoji + clear heading (e.g. ☀️ How It Works)","points":["Detailed simple point with ==highlighted key words=="]}],"formulas_or_rules":[{"name":"","expression":"","notes":""}],"exam_tips":["Common Matric exam mistake or marker tip"]}
+{"overview":"4-6 clear, simple sentences explaining the big picture with ==highlighted key terms==.","svg_diagram":"<svg viewBox='0 0 620 320' xmlns='http://www.w3.org/2000/svg'>...</svg>","diagram":{"title":"Labelled diagram title","type":"flow","steps":[{"label":"Short step/part name","detail":"1 short simple sentence explaining what happens here","color":"blue"}]},"key_definitions":[{"term":"","definition":"Exact CAPS definition + simple explanation if helpful"}],"core_concepts":[{"heading":"Emoji + clear heading (e.g. ☀️ How It Works)","points":["Detailed simple point with ==highlighted key words=="]}],"formulas_or_rules":[{"name":"","expression":"","notes":""}],"exam_tips":["Common Matric exam mistake or marker tip"]}
 Allowed diagram colors: "blue", "orange", "green", "purple", "teal". Allowed diagram types: "flow", "cycle", "layers".
 
 Learner's material:
