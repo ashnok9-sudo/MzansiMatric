@@ -91,11 +91,12 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     ? `Could not reach Ollama at ${base}. Is it running, and did you allow this website (OLLAMA_ORIGINS)? See Help.`
     : 'Could not reach the AI service. Check your internet connection and try again.');
 
-  async function call(url, init, provider, base) {
-    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 25000);
+  async function call(url, init, provider, base, timeoutMs) {
+    const ms = timeoutMs || 30000;
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms);
     let res;
     try { res = await g.fetch(url, Object.assign({ signal: ctl.signal }, init)); }
-    catch (e) { throw e && e.name === 'AbortError' ? new AIError('network', 'The AI took too long to answer (25s limit). Check your connection or try again.') : netError(provider, base); }
+    catch (e) { throw e && e.name === 'AbortError' ? new AIError('network', `The AI took too long to answer (${Math.round(ms / 1000)}s limit). Check your connection or try again.`) : netError(provider, base); }
     finally { clearTimeout(timer); }
     const text = await res.text();
     if (!res.ok) throw httpError(res.status, text, provider);
@@ -111,7 +112,6 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
   }
   async function geminiModel(c, skip) {
     if (c.model && c.model !== 'auto') return c.model;
-    if (!discovered) { try { discovered = MM.pickGeminiModel(await geminiModels(c.key)); } catch (e) { if (e.kind === 'auth') throw e; } }
     const first = discovered || GEMINI_FALLBACKS[0];
     return skip && skip.includes(first) ? GEMINI_FALLBACKS.find((m) => !skip.includes(m)) : first;
   }
@@ -122,12 +122,12 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
       if (!model) break;
       const parts = []; if (o.image) parts.push({ inline_data: { mime_type: o.image.mime, data: o.image.base64 } }); parts.push({ text: o.prompt });
       const genCfg = { temperature: o.json ? 0.3 : 0.5 };
-      if (/^gemini-2\.5-flash/.test(model)) genCfg.thinkingConfig = { thinkingBudget: 0 };
+      if (/^gemini-(2\.5|3)/.test(model)) genCfg.thinkingConfig = { thinkingBudget: 0 };
       const body = { contents: [{ role: 'user', parts }], generationConfig: genCfg };
       if (o.system) body.systemInstruction = { parts: [{ text: o.system }] };
       if (o.json) body.generationConfig.responseMimeType = 'application/json';
       try {
-        const data = await call(`${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify(body) }, 'gemini');
+        const data = await call(`${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify(body) }, 'gemini', null, o.json ? 55000 : 30000);
         const out = ((data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || []).map((p) => p.text || '').join('').trim();
         if (!out) throw new AIError('blocked', 'The AI did not give an answer (it may have filtered the request). Try rewording.');
         return out;
@@ -153,7 +153,7 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     if (!model) { const ids = await openaiModels(c); model = ids[0]; if (!model) throw new AIError('model', 'No models were found. Type a model name in Settings.'); }
     const userContent = o.image ? [{ type: 'text', text: o.prompt }, { type: 'image_url', image_url: { url: `data:${o.image.mime};base64,${o.image.base64}` } }] : o.prompt;
     const messages = [].concat(o.system ? [{ role: 'system', content: o.system }] : [], [{ role: 'user', content: userContent }]);
-    const data = await call(base + '/chat/completions', { method: 'POST', headers: openaiHeaders(c), body: JSON.stringify({ model, messages, temperature: o.json ? 0.3 : 0.5 }) }, c.provider, base);
+    const data = await call(base + '/chat/completions', { method: 'POST', headers: openaiHeaders(c), body: JSON.stringify({ model, messages, temperature: o.json ? 0.3 : 0.5 }) }, c.provider, base, o.json ? 55000 : 30000);
     const out = String((((data.choices || [])[0] || {}).message || {}).content || '').trim();
     if (!out) throw new AIError('blocked', 'The AI did not give an answer. Try again.');
     return out;
