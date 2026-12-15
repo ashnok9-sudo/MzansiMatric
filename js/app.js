@@ -10,7 +10,7 @@
     route: { name: 'home' }, toast: null, busy: '', modal: null, focus: null,
     draft: { title: '', subject: S.settings.lastSubject || 'Physical Sciences', notes: '', bulk: '', files: [], mode: 'notes', ai: { cards: true, quiz: true, summary: true }, nCards: 12, nQuiz: 8 },
     fc: null, qz: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatBusy: false, quizMode: 'mixed',
-    sessionSec: 0, timerPaused: false,
+    sessionSec: 0, timerPaused: false, starterFilter: 'All',
     listen: { playing: false, paused: false, items: [], idx: -1, kind: 'cards' },
   };
   const aiOn = () => MM.AI.available();
@@ -181,6 +181,8 @@
           <div><b>${esc(a.title)}</b><p class="tiny muted">${esc(a.desc)}</p></div>
         </div>`;
       }).join('')}</div></section>`;
+    const starterSubjects = ['All', ...new Set(starters.map((s) => s.subject))];
+    const shownStarters = U.starterFilter === 'All' ? starters : starters.filter((s) => s.subject === U.starterFilter);
     return `<header class="page-h"><h1>Your study library</h1><p class="muted">Pick a set and study a little every day.</p></header>
       <section class="banner study-time-banner">${icon('clock')} <span>${totalSec > 0
         ? `Total time studied: <b>${MM.formatDuration(totalSec)}</b> · Today: <b>${MM.formatDuration(todaySec)}</b> · Keep going!`
@@ -196,7 +198,9 @@
       ${achHtml}
       <div class="row between"><h2>My sets</h2><div class="row">${btn('import-open', 'Import', { icon: 'upload' })}${btn('go', 'New set', { cls: 'primary', icon: 'plus', data: ' data-to="#/new"' })}</div></div>
       ${S.sets.length ? `<div class="grid">${sets}</div>` : `<div class="empty"><p><b>No sets yet.</b> Add a starter set below, make your own, or import one a friend shared with you.</p></div>`}
-      ${starters.length ? `<h2>Starter sets</h2><p class="muted">Ready to study. Always check them against your textbook.</p><div class="grid">${starters.map((s) => `<article class="set-card" style="--h:${hue(s.subject)}"><div>${chip(s.subject)}</div><h3>${esc(s.title)}</h3><p class="muted">${s.cards.length} cards · ${s.questions.length} questions</p>${btn('add-starter', 'Add to my library', { icon: 'plus', data: ` data-title="${esc(s.title)}"` })}</article>`).join('')}</div>` : ''}`;
+      ${starters.length ? `<h2>CAPS Starter Library</h2><p class="muted">Pre-loaded Grade 12 CAPS content. Works offline with zero AI needed.</p>
+        <div class="row wrap" style="margin-bottom:12px;">${starterSubjects.map((sub) => `<button type="button" class="btn ${U.starterFilter === sub ? 'primary' : ''}" data-act="starter-filter" data-sub="${esc(sub)}">${esc(sub)}</button>`).join('')}</div>
+        <div class="grid">${shownStarters.map((s) => `<article class="set-card" style="--h:${hue(s.subject)}"><div>${chip(s.subject)}</div><h3>${esc(s.title)}</h3><p class="muted">${s.cards.length} cards · ${s.questions.length} questions${s.summary ? ' · Notes + Diagram' : ''}</p>${btn('add-starter', 'Add to my library', { icon: 'plus', data: ` data-title="${esc(s.title)}"` })}</article>`).join('')}</div>` : ''}`;
   }
 
   function newView() {
@@ -607,6 +611,7 @@
   const A = {
     go: (el) => go(el.dataset.to),
     'timer-toggle': () => { U.timerPaused = !U.timerPaused; render(); },
+    'starter-filter': (el) => { U.starterFilter = el.dataset.sub || 'All'; render(); },
     'welcome-close': () => { S.settings.welcomed = true; save(); render(); },
     'welcome-start': () => { S.settings.welcomed = true; const s = MM.STARTERS[0]; if (!S.sets.some((x) => x.title === s.title)) addSet(MM.sanitizeSet(s)); save(); go('#/set/' + S.sets.find((x) => x.title === s.title).id + '/cards'); },
     'add-starter': (el) => { const s = MM.STARTERS.find((x) => x.title === el.dataset.title); if (s) { addSet(MM.sanitizeSet(s)); toast('Added. Happy studying!', 'good'); render(); } },
