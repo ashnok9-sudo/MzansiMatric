@@ -157,16 +157,34 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
   async function openaiGenerate(c, o) {
     const base = openaiBase(c);
     if (!base) throw new AIError('other', 'Add the service address in Settings first.');
-    let model = c.model;
+    let model = String(c.model || '').trim();
+    const pickLive = async (wantVision) => {
+      const ids = await openaiModels(c);
+      if (wantVision) {
+        const vis = ids.find((id) => /scout|maverick|vision|llama-4/i.test(id));
+        if (vis) return vis;
+      }
+      if (ids.length) return ids[0];
+      throw new AIError('model', 'No models were found. Type a model name in Settings.');
+    };
     if (o.image && base.includes('groq.com')) {
-      model = 'meta-llama/llama-4-scout-17b-16e-instruct';
+      model = await pickLive(true);
     } else if (!model) {
-      if (base.includes('groq.com')) model = 'llama-3.3-70b-versatile';
-      else { const ids = await openaiModels(c); model = ids[0]; if (!model) throw new AIError('model', 'No models were found. Type a model name in Settings.'); }
+      model = await pickLive(false);
     }
     const userContent = o.image ? [{ type: 'text', text: o.prompt }, { type: 'image_url', image_url: { url: `data:${o.image.mime};base64,${o.image.base64}` } }] : o.prompt;
     const messages = [].concat(o.system ? [{ role: 'system', content: o.system }] : [], [{ role: 'user', content: userContent }]);
-    const data = await call(base + '/chat/completions', { method: 'POST', headers: openaiHeaders(c), body: JSON.stringify({ model, messages, temperature: o.json ? 0.3 : 0.5 }) }, c.provider, base, o.json ? 55000 : 30000);
+    const sendReq = (m) => call(base + '/chat/completions', { method: 'POST', headers: openaiHeaders(c), body: JSON.stringify({ model: m, messages, temperature: o.json ? 0.3 : 0.5 }) }, c.provider, base, o.json ? 55000 : 30000);
+    let data;
+    try {
+      data = await sendReq(model);
+    } catch (e) {
+      if (e.kind === 'model') {
+        const fallback = await pickLive(!!o.image);
+        if (fallback && fallback !== model) data = await sendReq(fallback);
+        else throw e;
+      } else { throw e; }
+    }
     const out = String((((data.choices || [])[0] || {}).message || {}).content || '').trim();
     if (!out) throw new AIError('blocked', 'The AI did not give an answer. Try again.');
     return out;
