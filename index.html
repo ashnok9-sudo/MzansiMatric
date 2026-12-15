@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MzansiMatric: free Matric study tools</title>
+<meta name="description" content="Free flashcards, quizzes, notes and read-aloud for South African Matric learners. No account, no ads, works offline. AI is optional.">
+<meta name="theme-color" content="#fbf7f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob: https://cdn.jsdelivr.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'self'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="app"><p class="loading">Loading MzansiMatric…</p></div>
+<input type="file" id="hidden-file" hidden accept=".json,application/json">
+<noscript><p style="padding:2rem">MzansiMatric needs JavaScript to run. Please turn it on in your browser.</p></noscript>
+<script src="js/core.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/starter.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
