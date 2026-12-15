@@ -261,10 +261,24 @@
   const cleanSummary = (s) => {
     if (!s || typeof s !== 'object') return null;
     const arr = (v) => (Array.isArray(v) ? v : []);
+    const colors = ['blue', 'orange', 'green', 'purple', 'teal'];
+    let diagram = null;
+    if (s.diagram && typeof s.diagram === 'object' && Array.isArray(s.diagram.steps)) {
+      const steps = s.diagram.steps.slice(0, 8).map((st, idx) => ({
+        label: str(st && st.label, 120),
+        detail: str(st && st.detail, 260),
+        color: colors.includes(st && st.color) ? st.color : colors[idx % colors.length],
+      })).filter((st) => st.label);
+      if (steps.length) {
+        const t = ['flow', 'cycle', 'layers'].includes(s.diagram.type) ? s.diagram.type : 'flow';
+        diagram = { title: str(s.diagram.title, 150) || 'Labelled Diagram', type: t, steps };
+      }
+    }
     return {
-      overview: str(s.overview, 1500),
+      overview: str(s.overview, 2500),
+      diagram,
       key_definitions: arr(s.key_definitions).slice(0, 30).map((d) => ({ term: str(d && d.term, 200), definition: str(d && d.definition, 800) })).filter((d) => d.term),
-      core_concepts: arr(s.core_concepts).slice(0, 20).map((c) => ({ heading: str(c && c.heading, 200), points: arr(c && c.points).slice(0, 15).map((p) => str(p, 500)).filter(Boolean) })).filter((c) => c.heading),
+      core_concepts: arr(s.core_concepts).slice(0, 20).map((c) => ({ heading: str(c && c.heading, 200), points: arr(c && c.points).slice(0, 15).map((p) => str(p, 700)).filter(Boolean) })).filter((c) => c.heading),
       formulas_or_rules: arr(s.formulas_or_rules).slice(0, 30).map((f) => ({ name: str(f && f.name, 200), expression: str(f && f.expression, 300), notes: str(f && f.notes, 400) })).filter((f) => f.name),
       exam_tips: arr(s.exam_tips).slice(0, 15).map((t) => str(t, 500)).filter(Boolean),
     };
