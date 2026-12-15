@@ -199,3 +199,6 @@ textarea { resize: vertical; } input[type=range] { width: 11rem; accent-color: v
 .diag-green { border-color: #10b981; background: rgba(16, 185, 129, 0.09); } .diag-green .diag-num { background: #10b981; }
 .diag-purple { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.09); } .diag-purple .diag-num { background: #8b5cf6; }
 .diag-teal { border-color: #14b8a6; background: rgba(20, 184, 166, 0.09); } .diag-teal .diag-num { background: #14b8a6; }
+.svg-card h3 { margin: 0 0 10px; }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.svg-wrap svg { width: 100%; height: auto; max-width: 680px; display: block; margin: 0 auto; }
