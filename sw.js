@@ -1,5 +1,5 @@
 /* Offline support: the app itself is saved on the device after the first visit. AI calls always need internet. */
-const CACHE = 'mm-v2.0.0';
+const CACHE = 'mm-v2.1.0';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'js/core.js', 'js/ai.js', 'js/starter.js', 'js/app.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
