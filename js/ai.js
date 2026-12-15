@@ -31,7 +31,19 @@
   const JSON_ONLY = 'Reply with ONLY valid JSON. No markdown fences, no commentary.';
 
   MM.Prompts = {
-    summary: (subject, title, text) => `Task: Make a high-yield CAPS study summary.\nSubject: ${subject}\nTopic: ${title}\n${JSON_ONLY}\nUse exactly this shape (empty arrays are fine):\n{"overview":"2-3 sentences","key_definitions":[{"term":"","definition":""}],"core_concepts":[{"heading":"","points":[""]}],"formulas_or_rules":[{"name":"","expression":"","notes":""}],"exam_tips":[""]}\n\nLearner's material:\n${clip(text, MM.AI_TEXT_LIMIT)}`,
+    summary: (subject, title, text) => `Task: Make a rich, easy-to-understand, colourful CAPS study guide from the learner's material.
+Do NOT make it too short — explain things in simple, friendly words so someone struggling can truly understand, while keeping all CAPS exam keywords.
+Wrap the most important keywords/concepts in ==double equals== like ==Hadley cell== or ==net force== so the app highlights them in colour!
+Also include ONE simple labelled diagram ("flow", "cycle", or "layers") with 3 to 6 clear labelled steps/parts.
+Subject: ${subject}
+Topic: ${title}
+${JSON_ONLY}
+Use exactly this shape (empty arrays are fine):
+{"overview":"4-6 clear, simple sentences explaining the big picture with ==highlighted key terms==.","diagram":{"title":"Labelled diagram title","type":"flow","steps":[{"label":"Short step/part name","detail":"1 short simple sentence explaining what happens here","color":"blue"}]},"key_definitions":[{"term":"","definition":"Exact CAPS definition + simple explanation if helpful"}],"core_concepts":[{"heading":"Emoji + clear heading (e.g. ☀️ How It Works)","points":["Detailed simple point with ==highlighted key words=="]}],"formulas_or_rules":[{"name":"","expression":"","notes":""}],"exam_tips":["Common Matric exam mistake or marker tip"]}
+Allowed diagram colors: "blue", "orange", "green", "purple", "teal". Allowed diagram types: "flow", "cycle", "layers".
+
+Learner's material:
+${clip(text, MM.AI_TEXT_LIMIT)}`,
     cards: (subject, title, text, n) => `Task: Write ${n} flashcards from the material. Focus on exact CAPS definitions, formulas, cause-and-effect and frequently tested ideas. One idea per card.\nSubject: ${subject}\nTopic: ${title}\n${JSON_ONLY}\nShape: [{"front":"question or term","back":"concise exact answer (with units / key marking words)","hint":"short memory cue"}]\n\nLearner's material:\n${clip(text, MM.AI_TEXT_LIMIT)}`,
     quiz: (subject, title, text, n, mode) => {
       const style = { mcq: 'ONLY multiple-choice questions.', true_false: 'ONLY True/False questions that test common misconceptions.', written: 'ONLY short written / calculation questions with mark allocations.' }[mode] || 'A mix: mostly multiple-choice, some True/False, and some short written / calculation questions.';
