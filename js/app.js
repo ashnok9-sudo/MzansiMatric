@@ -10,11 +10,16 @@
     route: { name: 'home' }, toast: null, busy: '', modal: null, focus: null,
     draft: { title: '', subject: S.settings.lastSubject || 'Physical Sciences', notes: '', bulk: '', files: [], mode: 'notes', ai: { cards: true, quiz: true, summary: true }, nCards: 12, nQuiz: 8 },
     fc: null, qz: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatBusy: false, quizMode: 'mixed',
+    sessionSec: 0, timerPaused: false,
     listen: { playing: false, paused: false, items: [], idx: -1, kind: 'cards' },
   };
   const aiOn = () => MM.AI.available();
   const findSet = (id) => S.sets.find((s) => s.id === id);
-  const save = () => MM.saveSoon(S);
+  const save = () => {
+    const newly = MM.checkAchievements(S);
+    if (newly.length) toast(`🏆 Achievement unlocked: ${newly[0].icon} ${newly[0].title}!`, 'good');
+    MM.saveSoon(S);
+  };
   const dueCount = (set, now) => set.cards.filter((c) => MM.isDue(c, now)).length;
 
   // ---------- icons and small view helpers ----------
@@ -140,6 +145,11 @@
     return `<a class="skip" href="#main">Skip to content</a><div class="app">
       <aside class="side"><a class="brand" href="#/" aria-label="MzansiMatric home"><img src="icon.svg" alt="" width="34" height="34"><span>Mzansi<b>Matric</b></span></a>
         <nav class="nav" aria-label="Main">${nav}</nav>
+        <div class="timer-box">
+          <div class="timer-row"><span>${icon('clock')} <b id="study-timer-clock">${MM.formatClock(U.sessionSec)}</b></span>
+            <button type="button" class="link tiny" data-act="timer-toggle">${U.timerPaused ? 'Resume' : 'Pause'}</button></div>
+          <div class="tiny muted" id="study-timer-meta">Today: ${MM.formatDuration(MM.todaySeconds(S))} · Total: ${MM.formatDuration(MM.totalSeconds(S))}</div>
+        </div>
         <p class="side-note">${icon('lock')} Free. No account. Your sets stay on this device.</p></aside>
       <main id="main" class="main" tabindex="-1">${warn}${view()}</main>
       <nav class="bottom" aria-label="Main">${nav}</nav></div>${busyHtml()}${modalHtml()}<div id="toast" role="status" aria-live="polite"></div>`;
@@ -159,7 +169,22 @@
       return `<article class="set-card" style="--h:${hue(s.subject)}"><a class="set-link" href="#/set/${s.id}/cards"><div>${chip(s.subject)}</div><h3>${esc(s.title)}</h3>
         <p class="muted">${s.cards.length} cards · ${s.questions.length} questions${d ? ` · <b>${d} to study</b>` : ''}</p>${bar(pct, 'Mastery of ' + s.title)}<p class="tiny muted">${pct}% mastered</p></a></article>`;
     }).join('');
+    const totalSec = MM.totalSeconds(S), todaySec = MM.todaySeconds(S);
+    const unlocked = S.stats.unlocked || {};
+    const unlockedCount = MM.ACHIEVEMENTS.filter((a) => unlocked[a.id]).length;
+    const achHtml = `<section class="ach-wrap">
+      <div class="row between"><h2>Achievements <span class="muted">(${unlockedCount}/${MM.ACHIEVEMENTS.length} unlocked)</span></h2></div>
+      <div class="ach-grid">${MM.ACHIEVEMENTS.map((a) => {
+        const on = !!unlocked[a.id];
+        return `<div class="ach ${on ? 'on' : ''}">
+          <span class="ach-ic">${a.icon}</span>
+          <div><b>${esc(a.title)}</b><p class="tiny muted">${esc(a.desc)}</p></div>
+        </div>`;
+      }).join('')}</div></section>`;
     return `<header class="page-h"><h1>Your study library</h1><p class="muted">Pick a set and study a little every day.</p></header>
+      <section class="banner study-time-banner">${icon('clock')} <span>${totalSec > 0
+        ? `Total time studied: <b>${MM.formatDuration(totalSec)}</b> · Today: <b>${MM.formatDuration(todaySec)}</b> · Keep going!`
+        : 'Study timer is active — every minute you read unlocks achievements!'}</span></section>
       ${S.settings.welcomed ? '' : `<section class="card welcome"><h2>Welcome to MzansiMatric 👋</h2><p>Free study tools for Matric: flashcards with spaced repetition, quizzes, notes and read-aloud. <b>No account, no ads, no subscription.</b> Everything works without AI. If you want AI to make sets from your notes, you can turn it on in Settings.</p>
         <div class="row">${btn('welcome-start', 'Try a starter set', { cls: 'primary' })}${btn('welcome-close', 'Got it')}</div></section>`}
       <section class="stats" aria-label="Your progress">
@@ -168,6 +193,7 @@
         <div class="stat">${icon('clock', 'c-due')}<b>${due}</b><span>cards to study</span></div>
         <div class="stat">${icon('check', 'c-done')}<b>${mastered}</b><span>cards mastered</span></div>
         ${exam !== null ? `<div class="stat">${icon('book')}<b>${exam < 0 ? '–' : exam}</b><span>${exam < 0 ? 'exam date passed' : exam === 1 ? 'day to your exam' : 'days to your exam'}</span></div>` : ''}</section>
+      ${achHtml}
       <div class="row between"><h2>My sets</h2><div class="row">${btn('import-open', 'Import', { icon: 'upload' })}${btn('go', 'New set', { cls: 'primary', icon: 'plus', data: ' data-to="#/new"' })}</div></div>
       ${S.sets.length ? `<div class="grid">${sets}</div>` : `<div class="empty"><p><b>No sets yet.</b> Add a starter set below, make your own, or import one a friend shared with you.</p></div>`}
       ${starters.length ? `<h2>Starter sets</h2><p class="muted">Ready to study. Always check them against your textbook.</p><div class="grid">${starters.map((s) => `<article class="set-card" style="--h:${hue(s.subject)}"><div>${chip(s.subject)}</div><h3>${esc(s.title)}</h3><p class="muted">${s.cards.length} cards · ${s.questions.length} questions</p>${btn('add-starter', 'Add to my library', { icon: 'plus', data: ` data-title="${esc(s.title)}"` })}</article>`).join('')}</div>` : ''}`;
@@ -347,9 +373,9 @@
     const idp = dock ? 'dock' : 'main';
     if (!aiOn()) return `<div class="card chat-off"><h3>${icon('chat')} Ask anything</h3><p class="muted">The tutor is an AI feature. Turn it on in Settings to ask questions about this set. Everything else here works without it.</p>${btn('go', 'Set up AI (optional)', { data: ' data-to="#/settings"' })}</div>`;
     return `<div class="chat ${dock ? 'chat-dock' : ''}"><h3>${icon('chat')} Ask anything</h3>
-      <div class="msgs" id="msgs-${idp}">${msgs || `<p class="muted">Ask about this set. I use your notes first.</p><div class="chips">${chips.map((c) => `<button type="button" class="chipbtn" data-act="chat-chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
+      <div class="msgs" id="msgs-${idp}">${msgs || `<p class="muted">Ask any school question (or about this set). I explain simply!</p><div class="chips">${chips.map((c) => `<button type="button" class="chipbtn" data-act="chat-chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
         ${U.chatBusy ? '<div class="msg assistant"><div class="who">Tutor</div><p class="typing">Thinking…</p></div>' : ''}</div>
-      <form class="chat-form" data-submit="chat"><label class="sr" for="chat-${idp}">Your question</label><textarea id="chat-${idp}" rows="2" data-bind="chatDraft" placeholder="Ask me anything about the material…">${esc(U.chatDraft)}</textarea>
+      <form class="chat-form" data-submit="chat"><label class="sr" for="chat-${idp}">Your question</label><textarea id="chat-${idp}" rows="2" data-bind="chatDraft" placeholder="Ask any school question (or about this topic)…">${esc(U.chatDraft)}</textarea>
         <button class="btn primary" type="submit"${U.chatBusy ? ' disabled' : ''} aria-label="Send">${icon('chat')}</button></form>
       <p class="tiny muted">AI can make mistakes. Check important facts in your textbook.</p>${set.chat.length ? `<button type="button" class="link" data-act="chat-clear">Clear chat</button>` : ''}</div>`;
   }
@@ -458,6 +484,7 @@
 
   const A = {
     go: (el) => go(el.dataset.to),
+    'timer-toggle': () => { U.timerPaused = !U.timerPaused; render(); },
     'welcome-close': () => { S.settings.welcomed = true; save(); render(); },
     'welcome-start': () => { S.settings.welcomed = true; const s = MM.STARTERS[0]; if (!S.sets.some((x) => x.title === s.title)) addSet(MM.sanitizeSet(s)); save(); go('#/set/' + S.sets.find((x) => x.title === s.title).id + '/cards'); },
     'add-starter': (el) => { const s = MM.STARTERS.find((x) => x.title === el.dataset.title); if (s) { addSet(MM.sanitizeSet(s)); toast('Added. Happy studying!', 'good'); render(); } },
@@ -645,6 +672,21 @@
   // ---------- start ----------
   async function boot() {
     U.route = parseHash(); render();
+    if (MM.totalSeconds(S) > 0) {
+      toast(`⏱️ Welcome back! Total time studied: ${MM.formatDuration(MM.totalSeconds(S))}`, 'info');
+    }
+    setInterval(() => {
+      if (doc.hidden || U.timerPaused) return;
+      U.sessionSec++;
+      MM.bumpTime(S, 1);
+      const newly = MM.checkAchievements(S);
+      if (newly.length) toast(`🏆 Achievement unlocked: ${newly[0].icon} ${newly[0].title}!`, 'good');
+      if (U.sessionSec % 10 === 0) MM.saveSoon(S);
+      const clk = doc.getElementById('study-timer-clock');
+      const meta = doc.getElementById('study-timer-meta');
+      if (clk) clk.textContent = MM.formatClock(U.sessionSec);
+      if (meta) meta.textContent = `Today: ${MM.formatDuration(MM.todaySeconds(S))} · Total: ${MM.formatDuration(MM.totalSeconds(S))}`;
+    }, 1000);
     const m = (g.location.hash || '').match(/^#import=(.+)$/);
     if (m) {
       try { const set = await MM.decodeShare(m[1]); g.history.replaceState(null, '', g.location.pathname); U.route = { name: 'home' }; openModal({ type: 'preview', set }); }
