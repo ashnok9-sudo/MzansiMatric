@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MzansiMatric">
+  <rect width="512" height="512" rx="112" fill="#e8553d"/>
+  <path d="M120 150c0-13 10-24 24-24h112v236H144c-13 0-24-11-24-24z" fill="#fff" opacity=".92"/>
+  <path d="M392 150c0-13-10-24-24-24H256v236h112c14 0 24-11 24-24z" fill="#fff"/>
+  <path d="M256 126v236" stroke="#e8553d" stroke-width="10"/>
+  <path d="M330 178l10 28 28 10-28 10-10 28-10-28-28-10 28-10z" fill="#f5b83d"/>
+</svg>
