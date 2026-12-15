@@ -235,8 +235,8 @@
     return `<header class="set-h"><a class="btn ghost back-btn" href="#/" aria-label="Back to library">${icon('back')}<span>Library</span></a>
       <div class="grow"><h1>${esc(set.title)}</h1><div>${chip(set.subject)}</div></div>
       <div class="row hbtns"><button type="button" class="btn" data-act="share-open" data-id="${set.id}" aria-label="Share this set">${icon('share')}<span>Share</span></button><button type="button" class="btn" data-act="rename-open" data-id="${set.id}" aria-label="Edit this set">${icon('edit')}<span>Edit</span></button></div></header>
-      <div class="split"><section class="study"><div class="tabs" role="tablist">${tabs}</div>${body}</section>
-      ${tab !== 'ask' ? `<aside class="dock" aria-label="Ask the tutor">${askTab(set, true)}</aside>` : ''}</div>${fab}${sheet}`;
+      <div class="split" style="--dock-w:${Math.max(300, Math.min(780, S.settings.dockWidth || 430))}px"><section class="study"><div class="tabs" role="tablist">${tabs}</div>${body}</section>
+      ${tab !== 'ask' ? `<div class="dock-resizer" id="dock-resizer" title="Drag left or right to resize" aria-label="Drag to resize panels"></div><aside class="dock" aria-label="Ask the tutor">${askTab(set, true)}</aside>` : ''}</div>${fab}${sheet}`;
   }
 
   // ----- flashcards -----
@@ -1016,6 +1016,21 @@
       if (!U.qz.result && /^[1-6]$/.test(k) && item.type !== 'written' && +k <= item.options.length) A['qz-pick']({ dataset: { i: String(+k - 1) } });
       else if (k === 'enter' && U.qz.result && (item.type !== 'written' || U.qz.result.score != null) && !(t && t.tagName === 'BUTTON')) A['qz-next']();
     }
+  });
+  let resizingDock = false;
+  root.addEventListener('pointerdown', (e) => {
+    if (e.target && e.target.id === 'dock-resizer') { resizingDock = true; e.preventDefault(); }
+  });
+  g.addEventListener('pointermove', (e) => {
+    if (!resizingDock) return;
+    const split = root.querySelector('.split'); if (!split) return;
+    const rect = split.getBoundingClientRect();
+    const w = Math.round(Math.max(300, Math.min(780, rect.right - e.clientX - 8)));
+    S.settings.dockWidth = w;
+    split.style.setProperty('--dock-w', w + 'px');
+  });
+  g.addEventListener('pointerup', () => {
+    if (resizingDock) { resizingDock = false; save(); }
   });
   g.addEventListener('hashchange', () => {
     const prev = U.route; U.route = parseHash();
