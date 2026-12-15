@@ -141,16 +141,25 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
 
   const openaiBase = (c) => String(c.baseUrl || (MM.PROVIDERS[c.provider] || {}).baseUrl || '').replace(/\/+$/, '');
   const openaiHeaders = (c) => Object.assign({ 'Content-Type': 'application/json' }, c.key ? { Authorization: 'Bearer ' + c.key } : {});
-  const skipModel = /embed|whisper|guard|tts|transcri|moderation|rerank|image|vision-preview/i;
+  const skipModel = /embed|whisper|guard|tts|transcri|moderation|rerank|image|vision-preview|orpheus|playai/i;
   async function openaiModels(c) {
     const data = await call(openaiBase(c) + '/models', { headers: openaiHeaders(c) }, c.provider, openaiBase(c));
-    return (data.data || data.models || []).map((m) => m.id || m.name).filter((id) => id && !skipModel.test(id));
+    const ids = (data.data || data.models || []).map((m) => m.id || m.name).filter((id) => id && !skipModel.test(id));
+    const preferred = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3-32b'];
+    return ids.sort((a, b) => {
+      const pa = preferred.indexOf(a), pb = preferred.indexOf(b);
+      if (pa !== -1 || pb !== -1) return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
+      return (/^llama/i.test(b) ? 1 : 0) - (/^llama/i.test(a) ? 1 : 0);
+    });
   }
   async function openaiGenerate(c, o) {
     const base = openaiBase(c);
     if (!base) throw new AIError('other', 'Add the service address in Settings first.');
     let model = c.model;
-    if (!model) { const ids = await openaiModels(c); model = ids[0]; if (!model) throw new AIError('model', 'No models were found. Type a model name in Settings.'); }
+    if (!model) {
+      if (base.includes('groq.com')) model = 'llama-3.3-70b-versatile';
+      else { const ids = await openaiModels(c); model = ids[0]; if (!model) throw new AIError('model', 'No models were found. Type a model name in Settings.'); }
+    }
     const userContent = o.image ? [{ type: 'text', text: o.prompt }, { type: 'image_url', image_url: { url: `data:${o.image.mime};base64,${o.image.base64}` } }] : o.prompt;
     const messages = [].concat(o.system ? [{ role: 'system', content: o.system }] : [], [{ role: 'user', content: userContent }]);
     const data = await call(base + '/chat/completions', { method: 'POST', headers: openaiHeaders(c), body: JSON.stringify({ model, messages, temperature: o.json ? 0.3 : 0.5 }) }, c.provider, base, o.json ? 55000 : 30000);
