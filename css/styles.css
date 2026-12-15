@@ -159,3 +159,13 @@ textarea { resize: vertical; } input[type=range] { width: 11rem; accent-color: v
 @media print { .side, .bottom, .tabs, .btn, .dock { display: none !important; } .app { display: block; } }
 @media (hover: none) { kbd { display: none; } }
 .btn.good, .btn.again { white-space: nowrap; }
+.timer-box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.timer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.timer-row span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.study-time-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.ach-wrap { margin: 18px 0; }
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
+.ach { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; opacity: 0.52; }
+.ach.on { opacity: 1; border-color: var(--accent); background: linear-gradient(135deg, rgba(234, 88, 12, 0.08), transparent); }
+.ach-ic { font-size: 1.5rem; line-height: 1; }
+.ach p { margin: 2px 0 0; }
