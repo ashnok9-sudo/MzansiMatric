@@ -301,6 +301,103 @@
   }
 
   // ----- notes -----
+  const CAPS_DIAGRAMS = [
+    {
+      match: /mid[\s-]?latitude\s+cyclone|frontal\s+depression|cold\s+front|warm\s+front/i,
+      title: 'Mid-Latitude Cyclone (Southern Hemisphere — Synoptic & Cross-Section)',
+      svg: `<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="308" height="292" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="158" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Synoptic Map View (S. Hemisphere: Clockwise)</text>
+        <circle cx="158" cy="158" r="106" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="158" cy="158" r="80" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="158" cy="158" r="54" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="158" cy="158" r="28" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+        <text x="158" y="163" text-anchor="middle" font-size="18" font-weight="800" fill="#b45309">L</text>
+        <text x="158" y="182" text-anchor="middle" font-size="10" fill="#475569">990</text>
+        <text x="158" y="208" text-anchor="middle" font-size="10" fill="#475569">994</text>
+        <text x="158" y="234" text-anchor="middle" font-size="10" fill="#475569">998</text>
+        <text x="158" y="260" text-anchor="middle" font-size="10" fill="#475569">1002 hPa</text>
+        <path d="M 158 158 L 90 250" stroke="#2563eb" stroke-width="3"/>
+        <polygon points="134,190 123,186 129,198" fill="#2563eb"/>
+        <polygon points="112,220 101,216 107,228" fill="#2563eb"/>
+        <path d="M 158 158 L 245 215" stroke="#dc2626" stroke-width="3"/>
+        <circle cx="195" cy="182" r="5" fill="#dc2626"/>
+        <circle cx="223" cy="200" r="5" fill="#dc2626"/>
+        <text x="72" y="128" font-size="11" font-weight="700" fill="#1d4ed8">Cold Sector</text>
+        <text x="72" y="142" font-size="10" fill="#475569">(Cold, dry air)</text>
+        <text x="158" y="280" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">Warm Sector (NW winds)</text>
+        <text x="64" y="262" font-size="11" font-weight="700" fill="#2563eb">Cold Front</text>
+        <text x="234" y="232" font-size="11" font-weight="700" fill="#dc2626">Warm Front</text>
+        <text x="255" y="110" font-size="10" font-weight="700" fill="#0f766e">Moves W → E</text>
+        <rect x="322" y="4" width="314" height="292" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="479" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Simple Cross-Section (Side View)</text>
+        <line x1="336" y1="255" x2="622" y2="255" stroke="#334155" stroke-width="2"/>
+        <path d="M 340 255 L 430 255 Q 415 170 340 165 Z" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text x="380" y="220" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Cold Air</text>
+        <text x="380" y="234" text-anchor="middle" font-size="9" fill="#1e40af">(Dense, wedges under)</text>
+        <path d="M 430 255 L 540 255 L 595 160 L 455 160 Z" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+        <text x="505" y="215" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">Warm Sector</text>
+        <text x="505" y="229" text-anchor="middle" font-size="9" fill="#991b1b">(Warm air rises)</text>
+        <ellipse cx="425" cy="115" rx="34" ry="38" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+        <text x="425" y="112" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Cumulonimbus</text>
+        <text x="425" y="125" text-anchor="middle" font-size="9" fill="#334155">Heavy rain!</text>
+        <ellipse cx="565" cy="125" rx="44" ry="18" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+        <text x="565" y="128" text-anchor="middle" font-size="9" font-weight="700" fill="#334155">Nimbostratus (soft rain)</text>
+        <text x="430" y="275" text-anchor="middle" font-size="10" font-weight="700" fill="#2563eb">Cold Front (Steep)</text>
+        <text x="560" y="275" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">Warm Front (Gentle)</text>
+      </svg>`
+    },
+    {
+      match: /tropical\s+cyclone|eye\s+wall/i,
+      title: 'Tropical Cyclone (Cross-Section)',
+      svg: `<svg viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="592" height="232" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <line x1="20" y1="200" x2="580" y2="200" stroke="#0284c7" stroke-width="4"/>
+        <text x="300" y="220" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">Warm Ocean (&gt; 26.5°C)</text>
+        <rect x="265" y="45" width="70" height="155" fill="#fef3c7" stroke="#f59e0b" stroke-dasharray="4 3"/>
+        <text x="300" y="115" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">EYE</text>
+        <text x="300" y="132" text-anchor="middle" font-size="9" fill="#92400e">Calm, clear,</text>
+        <text x="300" y="144" text-anchor="middle" font-size="9" fill="#92400e">sinking air</text>
+        <rect x="175" y="40" width="85" height="158" rx="14" fill="#cbd5e1" stroke="#475569"/>
+        <rect x="340" y="40" width="85" height="158" rx="14" fill="#cbd5e1" stroke="#475569"/>
+        <text x="217" y="115" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Eye Wall</text>
+        <text x="217" y="130" text-anchor="middle" font-size="9" fill="#dc2626">Strongest winds</text>
+        <text x="382" y="115" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Eye Wall</text>
+        <text x="382" y="130" text-anchor="middle" font-size="9" fill="#dc2626">Heavy rain</text>
+        <path d="M 80 185 L 165 185" stroke="#2563eb" stroke-width="2.5"/>
+        <text x="115" y="175" text-anchor="middle" font-size="10" fill="#1d4ed8">Warm moist air in</text>
+        <path d="M 520 185 L 435 185" stroke="#2563eb" stroke-width="2.5"/>
+        <text x="485" y="175" text-anchor="middle" font-size="10" fill="#1d4ed8">Warm moist air in</text>
+      </svg>`
+    },
+    {
+      match: /tricellular|hadley|ferrel|polar\s+cell/i,
+      title: "Earth's Tricellular Air Circulation (3 Cells)",
+      svg: `<svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="592" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <rect x="24" y="34" width="170" height="130" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+        <text x="109" y="65" text-anchor="middle" font-size="13" font-weight="800" fill="#b91c1c">Hadley Cell</text>
+        <text x="109" y="86" text-anchor="middle" font-size="10" fill="#7f1d1d">0° (Equator) – 30°</text>
+        <text x="109" y="106" text-anchor="middle" font-size="10" fill="#1e293b">Warm air RISES at 0°</text>
+        <text x="109" y="122" text-anchor="middle" font-size="10" fill="#1e293b">(rain) &amp; SINKS at 30°</text>
+        <rect x="215" y="34" width="170" height="130" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+        <text x="300" y="65" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">Ferrel Cell</text>
+        <text x="300" y="86" text-anchor="middle" font-size="10" fill="#78350f">30° – 60° (Mid-latitudes)</text>
+        <text x="300" y="106" text-anchor="middle" font-size="10" fill="#1e293b">Westerly winds blow</text>
+        <text x="300" y="122" text-anchor="middle" font-size="10" fill="#1e293b">toward 60° Polar Front</text>
+        <rect x="406" y="34" width="170" height="130" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text x="491" y="65" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">Polar Cell</text>
+        <text x="491" y="86" text-anchor="middle" font-size="10" fill="#1e3a8a">60° – 90° (Poles)</text>
+        <text x="491" y="106" text-anchor="middle" font-size="10" fill="#1e293b">Cold air SINKS at 90°</text>
+        <text x="491" y="122" text-anchor="middle" font-size="10" fill="#1e293b">Polar Easterlies blow</text>
+        <text x="300" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">0° Low (Rain) → 30° High (Dry/Deserts) → 60° Low (Mid-latitude Cyclones) → 90° High</text>
+      </svg>`
+    }
+  ];
+  const findCapsDiagram = (set) => {
+    const hay = `${set.title || ''} ${set.subject || ''} ${(set.notes || '').slice(0, 1200)}`;
+    return CAPS_DIAGRAMS.find((d) => d.match.test(hay)) || null;
+  };
   const hlText = (t) => esc(t).replace(/==([^=]+)==/g, '<mark class="hl-term">$1</mark>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   const renderDiagram = (diag) => {
     if (!diag || !diag.steps || !diag.steps.length) return '';
@@ -319,6 +416,13 @@
   function notesTab(set) {
     const s = set.summary;
     const ai = aiOn() ? btn('ai-summary', s ? 'Rewrite summary with AI' : 'Make a summary with AI', { icon: 'spark', data: ` data-id="${set.id}"` }) : '';
+    const capsDiag = findCapsDiagram(set);
+    const aiSvg = s && s.svg_diagram ? MM.sanitizeSvg(s.svg_diagram) : '';
+    const visualBox = (capsDiag || aiSvg) ? `<div class="card svg-card">
+      <h3>🖼️ Labelled Visual Diagram ${capsDiag ? `— ${esc(capsDiag.title)}` : ''}</h3>
+      <div class="svg-wrap">${capsDiag ? capsDiag.svg : aiSvg}</div>
+      ${capsDiag && aiSvg ? `<details style="margin-top:8px;"><summary class="muted">Also view AI-drawn diagram</summary><div class="svg-wrap">${aiSvg}</div></details>` : ''}
+    </div>` : '';
     let sum = '';
     if (s) {
       sum = `<div class="card sum-card">
@@ -333,7 +437,7 @@
     const notes = U.editNotes
       ? `<label class="field"><span class="sr">Notes</span><textarea id="notes-edit" rows="14" data-bind="notesDraft">${esc(U.notesDraft)}</textarea></label><div class="row">${btn('notes-save', 'Save notes', { cls: 'primary', data: ` data-id="${set.id}"` })}${btn('notes-cancel', 'Cancel')}</div>`
       : `<div class="card"><div class="row between"><h2>My notes</h2>${btn('notes-edit', 'Edit', { icon: 'edit', data: ` data-id="${set.id}"` })}</div>${set.notes ? `<div class="notes-text">${esc(set.notes)}</div>` : '<p class="muted">No notes yet. Paste your notes here and the flashcards and quizzes can be made from them.</p>'}</div>`;
-    return `<div class="row wrap">${ai}</div>${sum}${notes}`;
+    return `<div class="row wrap">${ai}</div>${visualBox}${sum}${notes}`;
   }
 
   // ----- read aloud (free, uses the phone's or computer's own voice) -----
