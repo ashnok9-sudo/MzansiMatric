@@ -9,7 +9,7 @@
   const U = {
     route: { name: 'home' }, toast: null, busy: '', modal: null, focus: null,
     draft: { title: '', subject: S.settings.lastSubject || 'Physical Sciences', notes: '', bulk: '', files: [], mode: 'notes', ai: { cards: true, quiz: true, summary: true }, nCards: 12, nQuiz: 8 },
-    fc: null, qz: null, mathDrill: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatImage: null, chatBusy: false, quizMode: 'mixed',
+    fc: null, qz: null, mathDrill: null, explain: null, editNotes: false, notesDraft: '', chatDraft: '', chatImage: null, chatBusy: false, askSheet: false, quizMode: 'mixed',
     sessionSec: 0, timerPaused: false, starterFilter: 'All',
     listen: { playing: false, paused: false, items: [], idx: -1, kind: 'cards' },
   };
@@ -37,6 +37,7 @@
     back: '<path d="M15 5l-7 7 7 7"/>', download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', upload: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
     shuffle: '<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    send: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
   };
   const icon = (n, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
   const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -142,14 +143,16 @@
     const nav = [['home', 'Library', '#/', 'home'], ['new', 'New set', '#/new', 'plus'], ['settings', 'Settings', '#/settings', 'sliders'], ['help', 'Help', '#/help', 'help']]
       .map(([k, label, h, ic]) => `<a class="nav-i ${(r === k || (k === 'home' && r === 'set')) ? 'on' : ''}" href="${h}"${(r === k || (k === 'home' && r === 'set')) ? ' aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`).join('');
     const warn = MM.storageOk ? '' : `<div class="banner bad" role="alert">Your browser is not saving your sets (private mode or storage full). Download a backup in Settings so you do not lose work.</div>`;
+    const exam = MM.daysUntil(S.settings.examDate);
     return `<a class="skip" href="#main">Skip to content</a><div class="app">
       <aside class="side"><a class="brand" href="#/" aria-label="MzansiMatric home"><img src="icon.svg" alt="" width="34" height="34"><span>Mzansi<b>Matric</b></span></a>
         <nav class="nav" aria-label="Main">${nav}</nav>
         <div class="timer-box">
           <div class="timer-row"><span>${icon('clock')} <b id="study-timer-clock">${MM.formatClock(U.sessionSec)}</b></span>
-            <button type="button" class="link tiny" data-act="timer-toggle">${U.timerPaused ? 'Resume' : 'Pause'}</button></div>
+            <button type="button" class="btn timer-pill-btn" data-act="timer-toggle" aria-label="${U.timerPaused ? 'Resume study timer' : 'Pause study timer'}">${U.timerPaused ? '▶ Paused' : '⏸ Active'}</button></div>
           <div class="tiny muted" id="study-timer-meta">Today: ${MM.formatDuration(MM.todaySeconds(S))} · Total: ${MM.formatDuration(MM.totalSeconds(S))}</div>
         </div>
+        ${exam !== null && exam >= 0 ? `<div class="timer-box tiny">📅 <b>${exam}</b> day${exam === 1 ? '' : 's'} to exam</div>` : ''}
         <p class="side-note">${icon('lock')} Free. No account. Your sets stay on this device.</p></aside>
       <main id="main" class="main" tabindex="-1">${warn}${view()}</main>
       <nav class="bottom" aria-label="Main">${nav}</nav></div>${busyHtml()}${modalHtml()}<div id="toast" role="status" aria-live="polite"></div>`;
@@ -227,11 +230,13 @@
     const tabs = [['cards', 'Flashcards', 'cards'], ['quiz', 'Quiz', 'list'], ['notes', 'Notes', 'note'], ['listen', 'Listen', 'headphones'], ['ask', 'Ask', 'chat']]
       .map(([k, l, ic]) => `<a class="tab tab-${k} ${tab === k ? 'on' : ''}" href="#/set/${set.id}/${k}" role="tab" aria-selected="${tab === k}">${icon(ic)}<span>${l}</span></a>`).join('');
     const body = { cards: cardsTab, quiz: quizTab, notes: notesTab, listen: listenTab, ask: askTab }[tab](set);
-    return `<header class="set-h"><a class="icon-btn" href="#/" aria-label="Back to library">${icon('back')}</a>
+    const sheet = U.askSheet && tab !== 'ask' ? `<div class="ask-scrim" data-act="ask-close"><div class="ask-sheet"><div class="row between" style="margin-bottom:.4rem;"><b>Ask the CAPS Tutor</b>${btn('ask-close', 'Close', { cls: 'ghost' })}</div>${askTab(set, false)}</div></div>` : '';
+    const fab = tab !== 'ask' ? `<button type="button" class="btn primary fab-ask" data-act="ask-open" aria-label="Ask the tutor">${icon('chat')}<span>Ask</span></button>` : '';
+    return `<header class="set-h"><a class="btn ghost back-btn" href="#/" aria-label="Back to library">${icon('back')}<span>Library</span></a>
       <div class="grow"><h1>${esc(set.title)}</h1><div>${chip(set.subject)}</div></div>
       <div class="row hbtns"><button type="button" class="btn" data-act="share-open" data-id="${set.id}" aria-label="Share this set">${icon('share')}<span>Share</span></button><button type="button" class="btn" data-act="rename-open" data-id="${set.id}" aria-label="Edit this set">${icon('edit')}<span>Edit</span></button></div></header>
       <div class="split"><section class="study"><div class="tabs" role="tablist">${tabs}</div>${body}</section>
-      ${tab !== 'ask' ? `<aside class="dock" aria-label="Ask the tutor">${askTab(set, true)}</aside>` : ''}</div>`;
+      ${tab !== 'ask' ? `<aside class="dock" aria-label="Ask the tutor">${askTab(set, true)}</aside>` : ''}</div>${fab}${sheet}`;
   }
 
   // ----- flashcards -----
@@ -256,11 +261,15 @@
           : `<div class="row center-row">${btn('fc-flip', 'Show answer <kbd>Space</kbd>', { cls: 'primary', id: 'btn-flip' })}</div>`}${exp}`;
     }
     const dueN = dueCount(set, now), weak = set.cards.filter((x) => (x.box || 0) <= 1).length;
-    const list = set.cards.map((x) => `<li><span class="grow">${esc(x.front)}</span><span class="mp mp-${MM.masteryOf(x)}">${MM.MASTERY_LABEL[MM.masteryOf(x)]}</span>
-      <button type="button" class="icon-btn" data-act="card-edit" data-id="${set.id}" data-cid="${x.id}" aria-label="Edit card: ${esc(x.front)}">${icon('edit')}</button></li>`).join('');
+    const estMin = Math.max(1, Math.round(dueN * 0.5));
+    const list = set.cards.map((x) => {
+      const m = MM.masteryOf(x);
+      return `<li><span class="status-dot dot-${m}" title="${MM.MASTERY_LABEL[m]}" aria-label="${MM.MASTERY_LABEL[m]}"></span><span class="grow">${esc(x.front)}</span>
+        <button type="button" class="icon-btn" data-act="card-edit" data-id="${set.id}" data-cid="${x.id}" aria-label="Edit card: ${esc(x.front)}">${icon('edit')}</button></li>`;
+    }).join('');
     return `<div class="pills">${pills}</div><div class="card center"><h2>${dueN ? `${dueN} card${dueN === 1 ? '' : 's'} ready to study` : 'You are all caught up 🎉'}</h2>
-      <p class="muted">${dueN ? 'Cards you miss come back sooner. Cards you know come back later.' : 'Nothing is due right now. You can still practise any time.'}</p>
-      <div class="row center-row wrap">${dueN ? btn('fc-start', 'Study now', { cls: 'primary', data: ` data-id="${set.id}" data-mode="due"` }) : ''}${btn('fc-start', 'Study all', { icon: 'shuffle', data: ` data-id="${set.id}" data-mode="all"` })}${weak ? btn('fc-start', `Weak cards (${weak})`, { data: ` data-id="${set.id}" data-mode="weak"` }) : ''}</div></div>
+      <p class="muted">${c.mastered} of ${set.cards.length} mastered · ${dueN ? 'Cards you miss come back sooner.' : 'Nothing is due right now.'}</p>
+      <div class="row center-row wrap">${dueN ? btn('fc-start', `Study now (~${estMin} min)`, { cls: 'primary', data: ` data-id="${set.id}" data-mode="due"` }) : ''}${btn('fc-start', 'Study all', { icon: 'shuffle', data: ` data-id="${set.id}" data-mode="all"` })}${weak && weak < set.cards.length ? btn('fc-start', `Weak cards (${weak})`, { data: ` data-id="${set.id}" data-mode="weak"` }) : ''}</div></div>
       <div class="row between"><h3>All cards (${set.cards.length})</h3>${manage}</div><ul class="list">${list}</ul>`;
   }
 
@@ -630,19 +639,22 @@
   }
   function askTab(set, dock) {
     const msgs = set.chat.map((m) => `<div class="msg ${m.role}"><div class="who">${m.role === 'user' ? 'You' : 'Tutor'}</div>${m.hasImage ? '<div class="tiny muted">📷 Image / Past paper attached</div>' : ''}${m.role === 'user' ? `<p>${esc(m.content)}</p>` : md(m.content)}</div>`).join('');
-    const chips = ['Teach me step-by-step + give me practice questions', 'Explain the main idea like I\'m new to this', 'Quiz me on the hardest part', 'What should I focus on most?'];
+    const chips = ['Explain this simply', 'Test me on this', 'Give me a Your Turn question', 'Summarise in 5 points'];
     const idp = dock ? 'dock' : 'main';
     if (!aiOn()) return `<div class="card chat-off"><h3>${icon('chat')} Ask anything</h3><p class="muted">The tutor is an AI feature. Turn it on in Settings to ask questions or upload past-paper screenshots. Everything else here works without it.</p>${btn('go', 'Set up AI (optional)', { data: ' data-to="#/settings"' })}</div>`;
-    const preview = U.chatImage ? `<div class="chat-img-preview"><img src="${U.chatImage.dataUrl}" alt="Attached screenshot"><div><div class="tiny"><b>${esc(U.chatImage.name)}</b></div><button type="button" class="link tiny" data-act="chat-img-clear">Remove image</button></div></div>` : '';
+    const preview = U.chatImage ? `<div class="chat-img-preview"><img src="${U.chatImage.dataUrl}" alt="Attached screenshot"><div><div class="tiny"><b>${esc(U.chatImage.name)}</b></div><button type="button" class="btn ghost tiny" data-act="chat-img-clear">Remove image</button></div></div>` : '';
     return `<div class="chat ${dock ? 'chat-dock' : ''}"><h3>${icon('chat')} Ask anything</h3>
-      <div class="msgs" id="msgs-${idp}">${msgs || `<p class="muted">Ask any CAPS question, or attach/paste (Ctrl+V) a past-paper screenshot for step-by-step help!</p><div class="chips">${chips.map((c) => `<button type="button" class="chipbtn" data-act="chat-chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
+      <div class="chat-ctx">Asking about: <b>${esc(set.title)}</b> (${esc(set.subject)})</div>
+      <div class="msgs" id="msgs-${idp}">${msgs || `<p class="muted">Ask any CAPS question, or snap a past-paper screenshot for step-by-step help:</p><div class="chips">${chips.map((c) => `<button type="button" class="chipbtn" data-act="chat-chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
         ${U.chatBusy ? '<div class="msg assistant"><div class="who">Tutor</div><p class="typing">Thinking…</p></div>' : ''}</div>
       ${preview}
       <form class="chat-form" data-submit="chat"><label class="sr" for="chat-${idp}">Your question</label>
         <input type="file" id="chat-img-file-${idp}" data-file="chat-img" accept="image/*" class="sr">
-        <button type="button" class="btn chat-attach-btn" data-act="chat-img-pick" data-target="chat-img-file-${idp}" title="Attach past paper or screenshot">📷</button>
-        <textarea id="chat-${idp}" rows="2" data-bind="chatDraft" placeholder="Ask any CAPS question or paste (Ctrl+V) a screenshot…">${esc(U.chatDraft)}</textarea>
-        <button class="btn primary" type="submit"${U.chatBusy ? ' disabled' : ''} aria-label="Send">${icon('chat')}</button></form>
+        <button type="button" class="btn chat-attach-btn" data-act="chat-img-pick" data-target="chat-img-file-${idp}" title="Snap or attach a question" aria-label="Snap or attach a question">📷 Snap</button>
+        <textarea id="chat-${idp}" rows="2" data-bind="chatDraft" placeholder="Ask any CAPS question or paste (Ctrl+V)…">${esc(U.chatDraft)}</textarea>
+        <button class="btn primary" type="submit"${U.chatBusy ? ' disabled' : ''} aria-label="Send">${icon('send')}</button></form>
+      <div class="row between" style="margin-top:.5rem;"><p class="tiny muted" style="margin:0;">Check important facts against your textbook.</p>${set.chat.length ? btn('chat-clear-ask', 'Clear chat', { cls: 'ghost tiny' }) : ''}</div></div>`;
+  }
       <p class="tiny muted">AI can make mistakes. Check important facts in your textbook.</p>${set.chat.length ? `<button type="button" class="link" data-act="chat-clear">Clear chat</button>` : ''}</div>`;
   }
 
@@ -818,10 +830,13 @@
     'tts-play': (el) => { const set = findSet(U.route.id); TTS.play(el.dataset.kind === 'cards' ? set.cards.flatMap((c, i) => [{ text: c.front, gap: 1400, card: i }, { text: c.back, gap: 2200, card: i }]) : notesSpeech(set), el.dataset.kind); },
     'tts-pause': () => { const L = U.listen; if (L.paused) g.speechSynthesis.resume(); else g.speechSynthesis.pause(); L.paused = !L.paused; render(); },
     'tts-stop': () => { TTS.stop(); render(); },
+    'ask-open': () => { U.askSheet = true; render(); },
+    'ask-close': (el, ev) => { if (!ev || ev.target === el || el.dataset.act === 'ask-close') { U.askSheet = false; render(); } },
     'chat-chip': (el) => sendChat(el.dataset.q),
     'chat-img-pick': (el) => { const inp = doc.getElementById(el.dataset.target); if (inp) { inp.value = ''; inp.click(); } },
     'chat-img-clear': () => { U.chatImage = null; render(); },
-    'chat-clear': () => { findSet(U.route.id).chat = []; U.chatImage = null; save(); render(); },
+    'chat-clear-ask': () => confirmModal('Clear tutor chat?', 'This removes your conversation history for this set.', 'chat-clear', '', 'Clear chat'),
+    'chat-clear': () => { findSet(U.route.id).chat = []; U.chatImage = null; U.modal = null; save(); render(); },
     'share-open': async (el) => { const set = findSet(el.dataset.id); const code = await MM.encodeShare(set); openModal({ type: 'share', title: set.title, code, setId: set.id }); },
     'copy-link': () => copy(g.location.origin + g.location.pathname + '#import=' + U.modal.code, 'Link copied. Paste it into WhatsApp.'),
     'copy-code': () => copy(U.modal.code, 'Code copied.'),
