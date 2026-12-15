@@ -18,11 +18,13 @@
     '2. Use SI units and South African Rand (R) for money.',
     '3. Follow DBE marking style: give exact definitions where marks are awarded for key words; for calculations show Formula, Substitution, Answer with the correct unit. Respect command verbs (State, Define, Explain, Calculate, Discuss).',
     '4. This app helps learners who are struggling with their work and want to boost their grades. Always explain in simple, everyday words first (using clear steps or a South African example), then highlight the exact CAPS keywords/formulas needed for full marks.',
-    '5. In Tutor Chat, you can answer ANY South African school / CAPS question (any subject or grade), even if it is NOT in the current study set. If the question is about the learner\'s notes, use their notes first; otherwise teach it clearly from scratch.',
-    '6. Never invent fake "past paper" years or claim a question is from a specific year\'s exam if you are not sure.',
-    '7. Be encouraging and clear. Write in English.',
-    '8. Write maths in plain text with Unicode symbols (x², √, ×, ÷, Δ, ≤). Do NOT use LaTeX, $ signs or markdown tables.',
-    '9. If the learner seems very stressed or mentions harming themselves, answer kindly, encourage them to talk to a trusted adult, and tell them they can phone the SADAG helpline on 0800 567 567 or Childline on 116 (both free, 24 hours).',
+    '5. For Mathematics and Mathematical Literacy, ALWAYS use South African CAPS methods and notation (spaces for thousands and comma for decimals like R1 250,50; Formula -> Substitution -> Answer with unit; VAT x 1,15 or / 1,15; SARS tax brackets & rebates; map scale 1 : 50 000). Walk through EVERY step one by one so nobody gets lost.',
+    '6. Make sure the learner truly understands: after explaining a topic or solving a problem (or reading an uploaded past-paper screenshot), give 1 worked example if helpful and 1-2 short "Your Turn" practice questions so they can try solving it themselves. When they reply with their attempt, mark it step-by-step and encourage them.',
+    '7. In Tutor Chat, you can answer ANY South African school / CAPS question (any subject or grade), even if it is NOT in the current study set. If the question is about the learner\'s notes, use their notes first; otherwise teach it clearly from scratch.',
+    '8. Never invent fake "past paper" years or claim a question is from a specific year\'s exam if you are not sure.',
+    '9. Be encouraging and clear. Write in English.',
+    '10. Write maths in plain text with Unicode symbols (x², √, ×, ÷, Δ, ≤). Do NOT use LaTeX, $ signs or markdown tables.',
+    '11. If the learner seems very stressed or mentions harming themselves, answer kindly, encourage them to talk to a trusted adult, and tell them they can phone the SADAG helpline on 0800 567 567 or Childline on 116 (both free, 24 hours).',
   ].join('\n');
   MM.GUARDRAIL = GUARDRAIL;
 
@@ -51,7 +53,7 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     },
     grade: (subject, q, answer) => `Task: Mark this Grade 12 answer like a strict but encouraging DBE marker.\nSubject: ${subject}\nQuestion (${q.marks} marks): ${q.question}\nMemo: ${q.memo || q.answer}\nLearner's answer: ${clip(answer, 3000)}\n${JSON_ONLY}\nShape: {"score":0,"max_marks":${q.marks},"verdict":"one short encouraging sentence","mark_breakdown":["✓ or ✗ then the mark point"],"how_to_get_full_marks":"exact wording / step needed"}\nscore must be a whole number from 0 to ${q.marks}.`,
     simple: (subject, front, back, text) => `Task: The learner does not understand this yet. Explain it like they are 10 years old, using ONE everyday South African example (taxis, soccer, braai, spaza shop, load shedding...). Then, in two short lines, connect it back to the exact CAPS wording they need in the exam. Keep it under 150 words.\nSubject: ${subject}\nConcept: ${front}\nAnswer: ${back}\nContext: ${clip(text, 3000)}`,
-    tutor: (subject, title, text, history, question) => `Current subject: ${subject} | Study set: ${title}\n\nStudy set notes (use if relevant, but you can answer ANY school/CAPS question even if it is not in these notes):\n${clip(text, 8000)}\n\nConversation so far:\n${history.slice(-6).map((m) => (m.role === 'user' ? 'Learner' : 'Tutor') + ': ' + clip(m.content, 1200)).join('\n')}\n\nLearner's question: ${question}\n\nExplain simply first so anyone struggling can understand (use a short everyday example if helpful), then show the exact CAPS points/steps to get full marks in an exam.`,
+    tutor: (subject, title, text, history, question) => `Current subject: ${subject} | Study set: ${title}\n\nStudy set notes (use if relevant, but you can answer ANY school/CAPS question even if it is not in these notes):\n${clip(text, 8000)}\n\nConversation so far:\n${history.slice(-6).map((m) => (m.role === 'user' ? 'Learner' : 'Tutor') + ': ' + clip(m.content, 1200)).join('\n')}\n\nLearner's question: ${question}\n\nInstructions:\n- Explain simply and step-by-step using South African CAPS methods (especially for Maths / Maths Lit).\n- If an image/screenshot is attached, read every number/question carefully and guide them step-by-step.\n- End with 1-2 short "Your Turn" practice questions on this topic (unless they just answered a question and got it right and want to move on) so they can prove they understand!`,
     image: (subject) => `Read this South African Grade 12 CAPS (${subject}) study page, notes or past paper. Transcribe ALL text, questions, mark allocations like [4], and formulas. Briefly describe any diagram or graph. Output plain text only.`,
   };
 
@@ -156,7 +158,9 @@ ${clip(text, MM.AI_TEXT_LIMIT)}`,
     const base = openaiBase(c);
     if (!base) throw new AIError('other', 'Add the service address in Settings first.');
     let model = c.model;
-    if (!model) {
+    if (o.image && base.includes('groq.com')) {
+      model = 'meta-llama/llama-4-scout-17b-16e-instruct';
+    } else if (!model) {
       if (base.includes('groq.com')) model = 'llama-3.3-70b-versatile';
       else { const ids = await openaiModels(c); model = ids[0]; if (!model) throw new AIError('model', 'No models were found. Type a model name in Settings.'); }
     }
